@@ -1,0 +1,12 @@
+node_modules/
+dist/
+src-tauri/target/
+.DS_Store
+*.log
+*.before-*
+*.backup
+.env
+.env.*
+
+/src/App.jsx.*
+/src-tauri/gen/
