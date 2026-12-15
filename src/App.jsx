@@ -600,7 +600,10 @@ export default function App() {
         ? questions.length * fixedPoints
         : questions.length * 6,
     ),
-    availableScores = scoringMode === "mystery" ? [1, 2, 3, 4, 5, 6] : [];
+    availableScores = scoringMode === "mystery" ? [1, 2, 3, 4, 5, 6] : [],
+ displayScores = finalQuestion && scoringMode === "mystery" && Object.keys(finaleTileValues).length === 2
+ ? Object.values(finaleTileValues).sort((a, b) => a - b)
+ : availableScores;
   const bankCategories = useMemo(
       () => [
         "all",
@@ -2780,7 +2783,7 @@ export default function App() {
                   Each mystery letter may reveal
                 </span>
                 <div className="flex justify-center gap-4">
-                  {availableScores.map((score, i) => {
+                  {displayScores.map((score, i) => {
                     const revealedScore = selectedTileId
                         ? tiles.find((tile) => tile.id === selectedTileId)
                             ?.revealedPoints
@@ -2913,9 +2916,7 @@ function Results({ teams, winner, onHome }) {
                   {t.name}
                 </p>
                 <p className="mt-2 text-8xl font-black">{t.score}</p>
-                {winner?.id === t.id && (
-                  <p className="text-amber-300">Champion!</p>
-                )}
+                
               </div>
             ))}
           </div>
