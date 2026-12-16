@@ -15,7 +15,7 @@ QuizSpark is a cross-platform quiz creation and presentation application for sch
 
 ## Downloads: The latest installers can be found on the Releases page.
 
-Current Version 1.0.2
+Current Version 1.0.3
 
 Download the latest installers from the Releases section above.
 
