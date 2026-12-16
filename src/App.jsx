@@ -1704,7 +1704,7 @@ export default function App() {
                         className="mx-auto w-full max-w-md"
                       />
                       <p className="mt-5 font-black text-cyan-200">
-                        Version 1.0.2
+                        Version 1.0.3
                       </p>
                       <div className="mt-8 space-y-1">
                         <p className="text-sm uppercase tracking-widest text-slate-400">
