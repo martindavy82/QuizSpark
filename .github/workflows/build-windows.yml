@@ -36,3 +36,9 @@ jobs:
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/msi/*.msi
           if-no-files-found: error
+      - name: Save Windows application for testing
+        uses: actions/upload-artifact@v7
+        with:
+          name: QuizSpark-Windows-App-Test
+          path: src-tauri/target/release/app.exe
+          if-no-files-found: error
