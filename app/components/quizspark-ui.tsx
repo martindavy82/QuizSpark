@@ -40,8 +40,26 @@ export function Progress({ value = 0, className = "" }: { value?: number; classN
 
 export function Shell({ children, wide }: { children: ReactNode; wide?: boolean }) {
   return (
-    <main className="min-h-screen bg-[#07111f] p-6 text-white">
-      <div className={`mx-auto ${wide ? "max-w-7xl" : "max-w-6xl"}`}>{children}</div>
+    <main className="flex min-h-screen flex-col bg-[#07111f] p-6 text-white">
+      <div className={`mx-auto w-full flex-1 ${wide ? "max-w-7xl" : "max-w-6xl"}`}>{children}</div>
+      <footer
+        className={`mx-auto mt-12 flex w-full flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs text-slate-400 ${
+          wide ? "max-w-7xl" : "max-w-6xl"
+        }`}
+      >
+        <p className="font-bold text-slate-400">QuizSpark · Team Quiz Show App</p>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link to="/explore" className="transition hover:text-cyan-300">
+            Shared quizzes
+          </Link>
+          <Link to="/privacy" className="transition hover:text-cyan-300">
+            Privacy Policy
+          </Link>
+          <Link to="/terms" className="transition hover:text-cyan-300">
+            Terms of Service
+          </Link>
+        </div>
+      </footer>
     </main>
   );
 }

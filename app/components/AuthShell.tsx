@@ -39,6 +39,15 @@ export function AuthShell({
         </div>
 
         {footer && <p className="mt-6 text-center text-sm text-slate-400">{footer}</p>}
+        <p className="mt-8 text-center text-xs text-slate-500">
+          <Link to="/privacy" className="transition hover:text-cyan-300">
+            Privacy Policy
+          </Link>
+          {" · "}
+          <Link to="/terms" className="transition hover:text-cyan-300">
+            Terms of Service
+          </Link>
+        </p>
       </div>
     </main>
   );

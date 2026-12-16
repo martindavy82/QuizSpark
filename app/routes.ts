@@ -31,4 +31,8 @@ export default [
   route("reset-password", "routes/reset-password.tsx"),
   route("account", "routes/account.tsx"),
   route("admin", "routes/admin.tsx"),
+
+  // Legal / OAuth verification pages
+  route("privacy", "routes/privacy.tsx"),
+  route("terms", "routes/terms.tsx"),
 ] satisfies RouteConfig;

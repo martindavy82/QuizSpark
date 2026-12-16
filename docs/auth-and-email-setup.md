@@ -1,6 +1,6 @@
 # Google Sign-In & Resend Email Setup Guide
 
-This guide walks through obtaining and configuring the `QUIZSPARK_GOOGLE_*` OAuth credentials and `QUIZSPARK_RESEND_API_KEY` for **QuizSpark Online** (`https://quizspark.lukebax.workers.dev`).
+This guide walks through obtaining and configuring the `QUIZSPARK_GOOGLE_*` OAuth credentials and `QUIZSPARK_RESEND_API_KEY` for **QuizSpark Online** (`https://quizspark.party`).
 
 All QuizSpark secrets and environment variables are prefixed with `QUIZSPARK_` so they stay clearly distinguishable from other apps in Cloudflare and your local `.dev.vars`.
 
@@ -20,13 +20,11 @@ The **"Continue with Google"** button appears automatically on `/login` and `/re
    - **Application type:** `Web application`
    - **Name:** `QuizSpark Web`
    - **Authorized JavaScript origins:**
-     - `https://quizspark.lukebax.workers.dev`
+     - `https://quizspark.party`
      - `http://localhost:5173` *(for local development)*
-     - *(Add your custom domain here too if you attach one later, e.g. `https://quizspark.example.com`)*
    - **Authorized redirect URIs:**
-     - `https://quizspark.lukebax.workers.dev/api/auth/callback/google`
+     - `https://quizspark.party/api/auth/callback/google`
      - `http://localhost:5173/api/auth/callback/google`
-     - *(Add `https://<your-custom-domain>/api/auth/callback/google` if you attach a custom domain later)*
 4. Click **Create** and copy the generated **Client ID** and **Client Secret**.
 
 ### Step 2 — Save the Secrets in Cloudflare & Local Dev

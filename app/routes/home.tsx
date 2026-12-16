@@ -169,9 +169,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             alt="QuizSpark"
             className="mx-auto w-full max-w-md select-none drop-shadow-[0_0_32px_rgba(56,189,248,.25)]"
           />
-          <p className="mx-auto mt-6 max-w-2xl text-xl text-slate-300">
+          <h1 className="mt-5 text-3xl font-black text-cyan-300 sm:text-4xl">QuizSpark</h1>
+          <p className="mx-auto mt-3 max-w-2xl text-xl text-slate-300">
             Create, share, and present lively two-team quiz shows with mystery tile scoring, a
             decisive finale, and a reusable question bank — right in your browser.
+          </p>
+          <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-400">
+            Sign in or create a free account to save your quizzes and question bank to the cloud,
+            resume live games from any device, and share quizzes with other hosts.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link to="/register">

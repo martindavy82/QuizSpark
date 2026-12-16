@@ -9,16 +9,14 @@
 	"main": "./workers/app.ts",
 	"compatibility_flags": ["nodejs_compat"],
 	"vars": {
-		// Update to your deployed workers.dev or custom domain URL before deploying.
-		"QUIZSPARK_BETTER_AUTH_URL": "https://quizspark.lukebax.workers.dev",
+		// Production custom domain for Better Auth callbacks & cookies.
+		"QUIZSPARK_BETTER_AUTH_URL": "https://quizspark.party",
 
 		// Email (Resend). QUIZSPARK_RESEND_API_KEY is a *secret* — set it with
 		// `wrangler secret put QUIZSPARK_RESEND_API_KEY`, not here.
-		// Leave QUIZSPARK_EMAIL_FROM unset to use Resend's onboarding@resend.dev test sender
-		// (or set to a verified domain address like "QuizSpark <noreply@yourdomain>").
-		// Optional: set QUIZSPARK_EMAIL_TEST_TO during testing to redirect all outbound mail
-		// to one inbox.
-		// "QUIZSPARK_EMAIL_FROM": "QuizSpark <noreply@your-domain>",
+		// Uses the verified quizspark.party domain in Resend.
+		"QUIZSPARK_EMAIL_FROM": "QuizSpark <noreply@quizspark.party>",
+		// Optional: uncomment during testing to redirect all outbound mail to one inbox.
 		// "QUIZSPARK_EMAIL_TEST_TO": "you@example.com",
 
 		// Cloudflare Turnstile (spam protection). The site key is public and goes
