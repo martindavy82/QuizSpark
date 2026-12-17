@@ -3,18 +3,22 @@ import { Link, useNavigate } from "react-router";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
+  Check,
   ChevronLeft,
   Cloud,
+  Copy,
   Gift,
   Pause,
   Play,
   RotateCcw,
+  Smartphone,
   Sparkles,
   Target,
   Trash2,
   Undo2,
   Volume2,
   VolumeX,
+  X,
   XCircle,
 } from "lucide-react";
 
@@ -42,6 +46,12 @@ import {
   type TilePhase,
   type WrongMode,
 } from "../lib/quiz";
+import type {
+  ClientToRoomMessage,
+  LiveRoomState,
+  RemoteCommand,
+  RoomToClientMessage,
+} from "../lib/realtime";
 import {
   playCorrectSound,
   playIncorrectSound,
@@ -117,6 +127,9 @@ export function QuizStage({
     autoResume && initialActiveSession ? initialActiveSession.id : null,
   );
   const [syncState, setSyncState] = useState<"idle" | "syncing" | "saved" | "error">("idle");
+  const [controllerCount, setControllerCount] = useState(0);
+  const [remoteModalOpen, setRemoteModalOpen] = useState(false);
+  const [copiedRemoteUrl, setCopiedRemoteUrl] = useState(false);
 
   const [screen, setScreen] = useState<StageScreen>("setup");
   const [starter, setStarter] = useState<StarterTeam>(quiz.starter);
@@ -146,6 +159,9 @@ export function QuizStage({
   const timersRef = useRef<ManagedTimer[]>([]);
   const pausedRef = useRef(false);
   const hydratedRef = useRef(false);
+  const stageWsRef = useRef<WebSocket | null>(null);
+  const latestRoomStateRef = useRef<LiveRoomState | null>(null);
+  const remoteCommandRef = useRef<(cmd: RemoteCommand) => void>(() => {});
   const latestPayloadRef = useRef<{
     sessionId: string | null;
     screen: StageScreen;
@@ -894,6 +910,185 @@ export function QuizStage({
     return () => document.removeEventListener("keydown", listener, true);
   }, []);
 
+  /* ── Real-time QuizRoom Durable Object WebSocket (second-device remote control) ── */
+  remoteCommandRef.current = (cmd: RemoteCommand) => {
+    if (screen !== "play") return;
+    if (cmd.action === "togglePause") {
+      setPausedState((v) => !v);
+      return;
+    }
+    if (paused) return;
+    switch (cmd.action) {
+      case "selectAnswer":
+        selectAnswer(cmd.index);
+        break;
+      case "checkAnswer":
+        checkAnswer();
+        break;
+      case "chooseTile": {
+        const tile = tiles.find((t) => t.id === cmd.tileId && !t.used);
+        if (tile && phase === "tiles" && tilePhase === "idle") {
+          chooseTile(tile);
+        }
+        break;
+      }
+      case "nextQuestion":
+        nextQuestion();
+        break;
+      case "prevQuestion":
+        goToPreviousQuestion();
+        break;
+      case "undo":
+        undo();
+        break;
+    }
+  };
+
+  const liveRoomState: LiveRoomState | null =
+    isSignedIn && sessionId && screen !== "setup"
+      ? {
+          sessionId,
+          quizId: quiz.id,
+          quizTitle: quiz.title,
+          totalQuestions: questions.length,
+          scoringMode,
+          wrongMode,
+          paused,
+          historyCount: history.length,
+          snapshot: currentSnapshot,
+          currentQuestion: question
+            ? {
+                index: questionIndex,
+                category: question.category,
+                text: question.text,
+                choices: question.choices,
+                correctChoiceIndex: question.correctChoiceIndex,
+                explanation: question.explanation,
+              }
+            : null,
+          updatedAt: new Date().toISOString(),
+        }
+      : null;
+
+  latestRoomStateRef.current = liveRoomState;
+
+  // Connect WebSocket as "stage" while an authenticated session is active
+  useEffect(() => {
+    if (!isSignedIn || !sessionId || screen === "setup" || typeof window === "undefined") {
+      setControllerCount(0);
+      return;
+    }
+
+    let closed = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let pingTimer: ReturnType<typeof setInterval> | null = null;
+    let attempt = 0;
+
+    const connect = () => {
+      if (closed) return;
+      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const wsUrl = `${proto}//${window.location.host}/api/sessions/${encodeURIComponent(sessionId)}/ws?role=stage`;
+      const ws = new WebSocket(wsUrl);
+      stageWsRef.current = ws;
+
+      ws.addEventListener("open", () => {
+        attempt = 0;
+        const st = latestRoomStateRef.current;
+        if (st) {
+          const msg: ClientToRoomMessage = { type: "stage:state", state: st };
+          ws.send(JSON.stringify(msg));
+        }
+        if (pingTimer) clearInterval(pingTimer);
+        pingTimer = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: "ping" } satisfies ClientToRoomMessage));
+          }
+        }, 25000);
+      });
+
+      ws.addEventListener("message", (event) => {
+        if (typeof event.data !== "string") return;
+        try {
+          const msg = JSON.parse(event.data) as RoomToClientMessage;
+          if (msg.type === "room:welcome" || msg.type === "room:presence") {
+            setControllerCount(msg.presence.controllerCount);
+          } else if (msg.type === "remote:command") {
+            remoteCommandRef.current(msg.command);
+          }
+        } catch {
+          /* ignore malformed frames */
+        }
+      });
+
+      ws.addEventListener("close", () => {
+        if (stageWsRef.current === ws) stageWsRef.current = null;
+        if (pingTimer) {
+          clearInterval(pingTimer);
+          pingTimer = null;
+        }
+        if (!closed) {
+          const delay = Math.min(5000, 1000 * Math.pow(2, attempt++));
+          reconnectTimer = setTimeout(connect, delay);
+        }
+      });
+
+      ws.addEventListener("error", () => {
+        try {
+          ws.close();
+        } catch {
+          /* ignore */
+        }
+      });
+    };
+
+    connect();
+
+    return () => {
+      closed = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (pingTimer) clearInterval(pingTimer);
+      if (stageWsRef.current) {
+        try {
+          stageWsRef.current.close(1000, "Stage unmounted");
+        } catch {
+          /* ignore */
+        }
+        stageWsRef.current = null;
+      }
+      setControllerCount(0);
+    };
+  }, [isSignedIn, screen === "setup", sessionId]);
+
+  // Push live state to QuizRoom whenever stage state changes
+  useEffect(() => {
+    const ws = stageWsRef.current;
+    const st = latestRoomStateRef.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN || !st) return;
+    try {
+      ws.send(JSON.stringify({ type: "stage:state", state: st } satisfies ClientToRoomMessage));
+    } catch {
+      /* ignore transient send error */
+    }
+  }, [
+    activeTeam,
+    celebratingTeam,
+    finaleTileValues,
+    history.length,
+    paused,
+    phase,
+    pointsWon,
+    questionIndex,
+    readyForNext,
+    screen,
+    selectedAnswer,
+    selectedTileId,
+    teams,
+    tilePhase,
+    tiles,
+    wrongChoices,
+    wrongFlash,
+  ]);
+
   /* ── Screen 1: Game Setup ── */
   if (screen === "setup") {
     const resumableCloud = activeSessionBanner;
@@ -1236,6 +1431,23 @@ export function QuizStage({
               </p>
             </div>
             <div className="flex items-center gap-3">
+              {isSignedIn && sessionId && (
+                <button
+                  type="button"
+                  onClick={() => setRemoteModalOpen(true)}
+                  className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-black transition ${
+                    controllerCount > 0
+                      ? "border-emerald-300/50 bg-emerald-300/15 text-emerald-200 hover:bg-emerald-300 hover:text-slate-950"
+                      : "border-cyan-300/30 bg-cyan-300/10 text-cyan-100 hover:bg-yellow-300 hover:text-slate-950"
+                  }`}
+                  title="Control this live quiz from a second device signed into your account"
+                >
+                  <Smartphone className="h-4 w-4" />
+                  {controllerCount > 0
+                    ? `Remote (${controllerCount})`
+                    : "Remote"}
+                </button>
+              )}
               {isSignedIn && syncState !== "idle" && (
                 <span
                   className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold sm:inline-flex ${
@@ -1497,6 +1709,95 @@ export function QuizStage({
               >
                 Click here to resume or press Space
               </button>
+            </div>
+          </div>
+        )}
+
+        {remoteModalOpen && sessionId && (
+          <div className="fixed inset-0 z-[65] grid place-items-center bg-slate-950/90 p-5">
+            <div
+              className="w-full max-w-xl rounded-3xl border border-cyan-300/30 bg-slate-900 p-6 text-white shadow-2xl"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="remote-control-title"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-widest text-cyan-300">
+                    Second-device remote
+                  </p>
+                  <h2 id="remote-control-title" className="mt-1 text-3xl font-black">
+                    Control from your phone
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRemoteModalOpen(false)}
+                  className="grid h-10 w-10 cursor-pointer place-items-center rounded-xl border border-white/10 hover:border-cyan-300/50"
+                  aria-label="Close remote control info"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="mt-4 rounded-2xl border border-white/10 bg-slate-950/55 p-4 text-sm text-slate-300">
+                <p className="font-bold text-white">
+                  {controllerCount > 0
+                    ? `${controllerCount} remote ${controllerCount === 1 ? "device is" : "devices are"} connected live.`
+                    : "No remote device connected yet."}
+                </p>
+                <p className="mt-2 leading-relaxed text-slate-400">
+                  Open QuizSpark on your phone or tablet (signed into the same account) and tap{" "}
+                  <strong className="text-cyan-200">Remote control</strong> on this active game in
+                  your Quiz Library — or open the link below directly:
+                </p>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <input
+                  readOnly
+                  value={
+                    typeof window !== "undefined"
+                      ? `${window.location.origin}/sessions/${sessionId}/remote`
+                      : `/sessions/${sessionId}/remote`
+                  }
+                  onFocus={(e) => e.currentTarget.select()}
+                  className="editbox min-w-0 flex-1 py-2 text-sm"
+                />
+                <Button
+                  type="button"
+                  onClick={async () => {
+                    const url =
+                      typeof window !== "undefined"
+                        ? `${window.location.origin}/sessions/${sessionId}/remote`
+                        : `/sessions/${sessionId}/remote`;
+                    try {
+                      await navigator.clipboard.writeText(url);
+                      setCopiedRemoteUrl(true);
+                      setTimeout(() => setCopiedRemoteUrl(false), 2000);
+                    } catch {
+                      /* ignore */
+                    }
+                  }}
+                  className={`h-11 bg-cyan-300 font-black text-slate-950 ${H}`}
+                >
+                  {copiedRemoteUrl ? (
+                    <>
+                      <Check className="mr-1.5 h-4 w-4" /> Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="mr-1.5 h-4 w-4" /> Copy link
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              <div className="mt-6 flex justify-end">
+                <Action type="button" onClick={() => setRemoteModalOpen(false)}>
+                  Done
+                </Action>
+              </div>
             </div>
           </div>
         )}

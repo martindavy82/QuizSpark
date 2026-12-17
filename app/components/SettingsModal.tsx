@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { Play, Volume2, VolumeX, X } from "lucide-react";
+import { Link } from "react-router";
+import { KeyRound, Play, Volume2, VolumeX, X } from "lucide-react";
 
 import type { UserSettingsData } from "../lib/quiz";
 import {
@@ -270,6 +271,30 @@ export function SettingsProvider({
                       </label>
                     </div>
                   </section>
+
+                  {isSignedIn && (
+                    <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                          <h3 className="text-xl font-black text-cyan-200">
+                            Account &amp; Password
+                          </h3>
+                          <p className="mt-1 text-sm text-slate-400">
+                            Set a custom password for a Google account or change your sign-in
+                            password.
+                          </p>
+                        </div>
+                        <Link
+                          to="/account#password"
+                          onClick={() => setOpen(false)}
+                          className={`inline-flex h-11 items-center gap-2 rounded-xl border border-cyan-300/35 bg-cyan-300/10 px-4 text-sm font-black text-cyan-100 ${H}`}
+                        >
+                          <KeyRound className="h-4 w-4" />
+                          Manage password
+                        </Link>
+                      </div>
+                    </section>
+                  )}
                 </div>
               ) : (
                 <div className="grid min-h-80 place-items-center text-center">

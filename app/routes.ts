@@ -23,6 +23,7 @@ export default [
   route("share/:slug/play", "routes/share.$slug.play.tsx"),
   route("quizzes/:id/edit", "routes/quizzes.$id.edit.tsx"),
   route("quizzes/:id/play", "routes/quizzes.$id.play.tsx"),
+  route("sessions/:id/remote", "routes/sessions.$id.remote.tsx"),
 
   // Auth, account & admin
   route("login", "routes/login.tsx"),

@@ -37,5 +37,23 @@
 			"database_id": "3801873a-d72b-43f4-8be2-cb37f893d7e6",
 			"migrations_dir": "drizzle/migrations"
 		}
+	],
+	/**
+	 * Durable Object for real-time live session control (second-device remote)
+	 * and future Party Mode rooms. Uses SQLite-backed DOs (supported on Workers Free & Paid).
+	 */
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "QUIZ_ROOM",
+				"class_name": "QuizRoom"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": ["QuizRoom"]
+		}
 	]
 }

@@ -12,6 +12,7 @@ import {
   Play,
   Plus,
   Share2,
+  Smartphone,
   Sparkles,
   Trash2,
   Undo2,
@@ -497,15 +498,21 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                     {formatEditedAt(s.updatedAt)}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Link to={sessionResumeUrl(s)}>
                     <Button
                       type="button"
                       className={`bg-emerald-300 font-black text-slate-950 ${H}`}
                     >
                       <Play className="mr-1.5 h-4 w-4" />
-                      Resume
+                      Resume stage
                     </Button>
+                  </Link>
+                  <Link to={`/sessions/${encodeURIComponent(s.id)}/remote`}>
+                    <Action type="button" title="Control this live quiz from your phone or second device">
+                      <Smartphone className="mr-1.5 h-4 w-4" />
+                      Remote
+                    </Action>
                   </Link>
                   <Button
                     type="button"
