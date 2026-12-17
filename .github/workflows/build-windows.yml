@@ -80,7 +80,7 @@ jobs:
 
   build-macos:
     needs: version
-    runs-on: macos-latest
+    runs-on: macos-15-intel
 
     steps:
       - name: Download QuizSpark source
@@ -116,23 +116,29 @@ jobs:
 
   release:
     needs: [version, build-windows, build-macos]
-    if: github.ref == 'refs/heads/main' || inputs.create_release == true
+    if: >-
+      always() &&
+      !cancelled() &&
+      (github.ref == 'refs/heads/main' || inputs.create_release == true) &&
+      (needs.build-windows.result == 'success' || needs.build-macos.result == 'success')
     runs-on: ubuntu-latest
 
     steps:
       - name: Download Windows installers
+        if: needs.build-windows.result == 'success'
         uses: actions/download-artifact@v8
         with:
           name: QuizSpark-Windows-${{ needs.version.outputs.version }}
           path: release-assets
 
       - name: Download macOS universal installer
+        if: needs.build-macos.result == 'success'
         uses: actions/download-artifact@v8
         with:
           name: QuizSpark-macOS-${{ needs.version.outputs.version }}
           path: release-assets
 
-      - name: Create GitHub Release with Windows & macOS installers
+      - name: Create GitHub Release with available installers
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
