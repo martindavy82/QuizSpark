@@ -1,0 +1,25 @@
+# Copy to `.dev.vars` for local dev (gitignored). In production set secrets with:
+#   npx wrangler secret put NAME
+
+# ── Auth (required) ──
+# A long random string. Generate with: openssl rand -base64 32
+QUIZSPARK_BETTER_AUTH_SECRET=
+# Base URL of the site (local: http://localhost:5173). In prod this is set in wrangler.jsonc.
+QUIZSPARK_BETTER_AUTH_URL=http://localhost:5173
+
+# ── Social sign-in (optional) — Google button appears automatically when both are set ──
+QUIZSPARK_GOOGLE_CLIENT_ID=
+QUIZSPARK_GOOGLE_CLIENT_SECRET=
+
+# ── Email (optional) — enables verification & password reset emails via Resend ──
+# When unset in local dev, verification/reset links are printed to the dev console.
+QUIZSPARK_RESEND_API_KEY=
+# Optional verified sender address:
+# QUIZSPARK_EMAIL_FROM=QuizSpark <noreply@your-domain>
+# Optional override during testing (redirects all outbound emails to one inbox):
+# QUIZSPARK_EMAIL_TEST_TO=
+
+# ── Spam protection (optional) — Cloudflare Turnstile ──
+# Both blank = disabled. Cloudflare's always-pass test keys: 1x00000000000000000000AA
+QUIZSPARK_TURNSTILE_SITE_KEY=
+QUIZSPARK_TURNSTILE_SECRET_KEY=

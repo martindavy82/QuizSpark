@@ -1,0 +1,59 @@
+/**
+ * QuizSpark — Cloudflare Worker config
+ * https://developers.cloudflare.com/workers/wrangler/configuration/
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "quizspark",
+	"compatibility_date": "2026-08-01",
+	"main": "./workers/app.ts",
+	"compatibility_flags": ["nodejs_compat"],
+	"vars": {
+		// Production custom domain for Better Auth callbacks & cookies.
+		"QUIZSPARK_BETTER_AUTH_URL": "https://quizspark.party",
+
+		// Email (Resend). QUIZSPARK_RESEND_API_KEY is a *secret* — set it with
+		// `wrangler secret put QUIZSPARK_RESEND_API_KEY`, not here.
+		// Uses the verified quizspark.party domain in Resend.
+		"QUIZSPARK_EMAIL_FROM": "QuizSpark <noreply@quizspark.party>",
+		// Optional: uncomment during testing to redirect all outbound mail to one inbox.
+		// "QUIZSPARK_EMAIL_TEST_TO": "you@example.com",
+
+		// Cloudflare Turnstile (spam protection). The site key is public and goes
+		// here; QUIZSPARK_TURNSTILE_SECRET_KEY is a *secret*. Blank => Turnstile disabled.
+		"QUIZSPARK_TURNSTILE_SITE_KEY": ""
+	},
+	"observability": {
+		"enabled": true
+	},
+	"upload_source_maps": true,
+	/**
+	 * D1 database (created via `npx wrangler d1 create quizspark-db --location weur`).
+	 */
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "quizspark-db",
+			"database_id": "3801873a-d72b-43f4-8be2-cb37f893d7e6",
+			"migrations_dir": "drizzle/migrations"
+		}
+	],
+	/**
+	 * Durable Object for real-time live session control (second-device remote)
+	 * and future Party Mode rooms. Uses SQLite-backed DOs (supported on Workers Free & Paid).
+	 */
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "QUIZ_ROOM",
+				"class_name": "QuizRoom"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": ["QuizRoom"]
+		}
+	]
+}

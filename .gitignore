@@ -1,12 +1,31 @@
-node_modules/
+# ── Dependencies / build ──
+/node_modules/
+/build/
+/.react-router/
 dist/
+*.tsbuildinfo
 src-tauri/target/
+src-tauri/gen/
+tauri.version.json
+
+# ── Cloudflare / Wrangler ──
+.mf
+.wrangler
+.dev.vars*
+worker-configuration.d.ts
+!.dev.vars.example
+!.env.example
+
+# ── Env ──
+.env
+.env.*
+*.local
+
+# Cloudflare API token for CLI (local only — never commit)
+.cloudflare.env
+
+# ── OS / misc ──
 .DS_Store
 *.log
 *.before-*
 *.backup
-.env
-.env.*
-
-/src/App.jsx.*
-/src-tauri/gen/
