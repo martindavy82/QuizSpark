@@ -2,6 +2,13 @@ import { and, desc, eq } from "drizzle-orm";
 
 import { getDb, schema } from "./db.server";
 import {
+  generateJoinCode,
+  normalizeJoinCode,
+  normalizePartyConfig,
+  type PartyConfig,
+  type PlayMode,
+} from "./party";
+import {
   makeTiles,
   uid,
   type PersistedSessionState,
@@ -58,10 +65,20 @@ function parseStateJson(
   };
 }
 
+function parsePartyConfigJson(raw: string | null | undefined): PartyConfig | null {
+  if (!raw) return null;
+  try {
+    return normalizePartyConfig(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
 function mapSummary(
   row: typeof schema.quizSession.$inferSelect,
   quizInfo: { title: string; ownerId: string; shareSlug: string | null },
 ): QuizSessionSummary {
+  const playMode: PlayMode = row.playMode === "party" ? "party" : "classic";
   return {
     id: row.id,
     quizId: row.quizId,
@@ -69,6 +86,9 @@ function mapSummary(
     quizOwnerId: quizInfo.ownerId,
     quizShareSlug: quizInfo.shareSlug,
     status: (row.status as QuizSessionStatus) || "active",
+    playMode,
+    joinCode: row.joinCode ?? null,
+    partyConfig: playMode === "party" ? parsePartyConfigJson(row.partyConfigJson) : null,
     blueTeamName: row.blueTeamName,
     redTeamName: row.redTeamName,
     blueScore: row.blueScore,
@@ -200,6 +220,8 @@ export async function startQuizSession(
   hostUserId: string,
   quizId: string,
   input: {
+    playMode?: PlayMode;
+    partyConfig?: PartyConfig | null;
     starter: StarterTeam;
     scoringMode: ScoringMode;
     wrongMode: WrongMode;
@@ -230,6 +252,32 @@ export async function startQuizSession(
       ),
     );
 
+  const playMode: PlayMode = input.playMode === "party" ? "party" : "classic";
+  let joinCode: string | null = null;
+  let partyConfigJson: string | null = null;
+
+  if (playMode === "party") {
+    partyConfigJson = JSON.stringify(normalizePartyConfig(input.partyConfig));
+    for (let attempt = 0; attempt < 25; attempt++) {
+      const candidate = generateJoinCode();
+      const [collision] = await db
+        .select({ id: schema.quizSession.id })
+        .from(schema.quizSession)
+        .where(
+          and(
+            eq(schema.quizSession.joinCode, candidate),
+            eq(schema.quizSession.status, "active"),
+          ),
+        )
+        .limit(1);
+      if (!collision) {
+        joinCode = candidate;
+        break;
+      }
+    }
+    if (!joinCode) joinCode = generateJoinCode();
+  }
+
   const id = uid("sess");
   const snap = input.state.snapshot;
   // Cap undo/redo stacks to last 80 snapshots to keep D1 rows compact and snappy
@@ -244,6 +292,9 @@ export async function startQuizSession(
     quizId,
     hostUserId,
     status: "active",
+    playMode,
+    joinCode,
+    partyConfigJson,
     blueTeamName: input.blueTeamName || "Blue Team",
     redTeamName: input.redTeamName || "Red Team",
     blueScore: snap.teams.blue.score,
@@ -262,6 +313,58 @@ export async function startQuizSession(
 
   await incrementPlayCount(d1, quizId);
   return getSessionByIdForUser(d1, hostUserId, id);
+}
+
+export type PublicPartyRoomInfo = {
+  sessionId: string;
+  quizId: string;
+  quizTitle: string;
+  joinCode: string;
+  status: QuizSessionStatus;
+  partyConfig: PartyConfig;
+  totalQuestions: number;
+};
+
+/**
+ * Public lookup for unauthenticated audience participants joining via short room code.
+ * Returns only safe room metadata (never question text or answers).
+ */
+export async function getActivePartySessionByJoinCode(
+  d1: D1Database,
+  rawCode: string,
+): Promise<PublicPartyRoomInfo | null> {
+  const code = normalizeJoinCode(rawCode);
+  if (code.length < 4) return null;
+
+  const db = getDb(d1);
+  const rows = await db
+    .select({
+      session: schema.quizSession,
+      quizTitle: schema.quiz.title,
+    })
+    .from(schema.quizSession)
+    .innerJoin(schema.quiz, eq(schema.quizSession.quizId, schema.quiz.id))
+    .where(
+      and(
+        eq(schema.quizSession.joinCode, code),
+        eq(schema.quizSession.playMode, "party"),
+        eq(schema.quizSession.status, "active"),
+      ),
+    )
+    .orderBy(desc(schema.quizSession.updatedAt))
+    .limit(1);
+
+  if (rows.length === 0) return null;
+  const r = rows[0];
+  return {
+    sessionId: r.session.id,
+    quizId: r.session.quizId,
+    quizTitle: r.quizTitle,
+    joinCode: r.session.joinCode || code,
+    status: (r.session.status as QuizSessionStatus) || "active",
+    partyConfig: parsePartyConfigJson(r.session.partyConfigJson) ?? normalizePartyConfig(null),
+    totalQuestions: r.session.totalQuestions,
+  };
 }
 
 /** Persist live progress, running scores, tiles, and undo history to D1. */

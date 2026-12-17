@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { makeTiles } from "./quiz";
 import {
+  isValidPartyCommand,
   isValidRemoteCommand,
   parseClientMessage,
   redactStateForRole,
@@ -94,5 +95,28 @@ describe("realtime protocol validation", () => {
       "player",
     );
     expect(forPlayerRevealed.currentQuestion?.correctChoiceIndex).toBe(1);
+  });
+
+  it("validates and parses Audience Party commands and player frames", () => {
+    expect(isValidPartyCommand({ action: "startQuiz" })).toBe(true);
+    expect(isValidPartyCommand({ action: "closeVoting" })).toBe(true);
+    expect(isValidPartyCommand({ action: "showLeaderboard" })).toBe(true);
+    expect(isValidPartyCommand({ action: "kickPlayer", playerId: "p-123" })).toBe(true);
+    expect(isValidPartyCommand({ action: "kickPlayer", playerId: "" })).toBe(false);
+    expect(isValidPartyCommand({ action: "invalid" })).toBe(false);
+
+    expect(
+      parseClientMessage(JSON.stringify({ type: "player:join", playerId: "p-1", name: "Cosmic Otter" })),
+    ).toEqual({ type: "player:join", playerId: "p-1", name: "Cosmic Otter" });
+
+    expect(parseClientMessage(JSON.stringify({ type: "player:vote", choiceIndex: 2 }))).toEqual({
+      type: "player:vote",
+      choiceIndex: 2,
+    });
+    expect(parseClientMessage(JSON.stringify({ type: "player:vote", choiceIndex: 7 }))).toBeNull();
+    expect(parseClientMessage(JSON.stringify({ type: "player:rename", reroll: true }))).toEqual({
+      type: "player:rename",
+      reroll: true,
+    });
   });
 });

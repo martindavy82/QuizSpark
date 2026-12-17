@@ -15,6 +15,7 @@ export default [
   route("api/settings", "routes/api.settings.ts"),
   route("api/sessions", "routes/api.sessions.ts"),
   route("api/sessions/:id", "routes/api.sessions.$id.ts"),
+  route("api/rooms/:code", "routes/api.rooms.$code.ts"),
 
   // Core app pages
   index("routes/home.tsx"),
@@ -24,6 +25,8 @@ export default [
   route("quizzes/:id/edit", "routes/quizzes.$id.edit.tsx"),
   route("quizzes/:id/play", "routes/quizzes.$id.play.tsx"),
   route("sessions/:id/remote", "routes/sessions.$id.remote.tsx"),
+  route("join", "routes/join.tsx"),
+  route("join/:code", "routes/join.$code.tsx"),
 
   // Auth, account & admin
   route("login", "routes/login.tsx"),

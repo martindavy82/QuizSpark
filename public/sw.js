@@ -101,8 +101,13 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache authentication or WebSocket upgrade routes
-  if (url.pathname.startsWith("/api/auth/") || url.pathname.endsWith("/ws")) {
+  // Never cache authentication, live party rooms, or WebSocket upgrade routes
+  if (
+    url.pathname.startsWith("/api/auth/") ||
+    url.pathname.startsWith("/api/rooms/") ||
+    url.pathname.startsWith("/join") ||
+    url.pathname.endsWith("/ws")
+  ) {
     return;
   }
 

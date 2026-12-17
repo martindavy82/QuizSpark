@@ -17,6 +17,7 @@ import {
   Trash2,
   Undo2,
   Upload,
+  Users,
 } from "lucide-react";
 
 import type { Route } from "./+types/home";
@@ -197,6 +198,15 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               <Action type="button" className="h-14 px-7 text-lg font-black">
                 Sign in
               </Action>
+            </Link>
+            <Link to="/join">
+              <Button
+                type="button"
+                className={`h-14 bg-emerald-300 px-7 text-lg font-black text-slate-950 ${H}`}
+              >
+                <Users className="mr-2 h-5 w-5" />
+                Join live room
+              </Button>
             </Link>
             <Link to="/explore">
               <Action type="button" className="h-14 px-7 text-lg font-black">
@@ -497,9 +507,18 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               >
                 <div>
                   <h3 className="text-lg font-black text-white">{s.quizTitle}</h3>
-                  <p className="mt-0.5 text-sm font-bold text-cyan-200">
-                    {s.blueTeamName} {s.blueScore} — {s.redScore} {s.redTeamName}
-                  </p>
+                  {s.playMode === "party" ? (
+                    <p className="mt-0.5 text-sm font-black text-emerald-300">
+                      Audience Party · Code{" "}
+                      <span className="font-mono tracking-widest text-amber-300">
+                        {s.joinCode ?? "LIVE"}
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="mt-0.5 text-sm font-bold text-cyan-200">
+                      {s.blueTeamName} {s.blueScore} — {s.redScore} {s.redTeamName}
+                    </p>
+                  )}
                   <p className="mt-0.5 text-xs text-slate-400">
                     Question {s.questionIndex + 1} of {s.totalQuestions} · Saved{" "}
                     {formatEditedAt(s.updatedAt)}

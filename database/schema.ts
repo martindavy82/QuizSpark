@@ -172,6 +172,12 @@ export const quizSession = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     // 'active' | 'completed' | 'abandoned'
     status: text("status").notNull().default("active"),
+    // 'classic' | 'party'
+    playMode: text("play_mode").notNull().default("classic"),
+    // Short 4-char uppercase join code for active Audience Party sessions (e.g. 'K7MP')
+    joinCode: text("join_code"),
+    // JSON-serialized PartyConfig (scoringStyle, nameMode, speedWindowSeconds)
+    partyConfigJson: text("party_config_json"),
     blueTeamName: text("blue_team_name").notNull().default("Blue Team"),
     redTeamName: text("red_team_name").notNull().default("Red Team"),
     blueScore: integer("blue_score").notNull().default(0),
@@ -195,6 +201,7 @@ export const quizSession = sqliteTable(
   (table) => [
     index("quiz_session_host_status_idx").on(table.hostUserId, table.status, table.updatedAt),
     index("quiz_session_host_quiz_status_idx").on(table.hostUserId, table.quizId, table.status),
+    index("quiz_session_join_code_status_idx").on(table.joinCode, table.status),
   ],
 );
 
