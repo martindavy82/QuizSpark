@@ -304,7 +304,7 @@ export function SettingsProvider({
                       alt="QuizSpark"
                       className="mx-auto w-full max-w-md"
                     />
-                    <p className="mt-5 font-black text-cyan-200">QuizSpark Online · Version 2.0</p>
+                    <p className="mt-5 font-black text-cyan-200">QuizSpark Online · Version 1.1</p>
                     <div className="mt-8 space-y-1">
                       <p className="text-sm uppercase tracking-widest text-slate-400">
                         Created by
