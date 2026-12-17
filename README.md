@@ -182,7 +182,7 @@ Merging to `main` triggers two GitHub Actions workflows automatically (both also
 - **`.github/workflows/deploy-cloudflare.yml`:** Runs unit tests, typecheck, remote D1 migrations, and deploys to Cloudflare Workers. Requires two GitHub repository secrets (**Settings → Secrets and variables → Actions**):
   - `CLOUDFLARE_API_TOKEN`
   - `CLOUDFLARE_ACCOUNT_ID`
-- **`.github/workflows/build-windows.yml`:** Builds the Tauri v2 Windows `.exe` / `.msi` installers on `windows-latest` and uploads them as workflow artifacts.
+- **`.github/workflows/build-windows.yml`:** Builds the Tauri v2 Windows `.exe` / `.msi` installers on `windows-latest`, uploads them as workflow artifacts, and automatically publishes a **GitHub Release** (`v<major>.<minor>.<run_number>`) with the installers attached on every merge to `main` (manual runs on other branches also offer an optional *"Create GitHub Release"* checkbox that publishes a pre-release).
   - **Versioning (`<major>.<minor>.<run_number>`):** [`package.json`](./package.json) is the single source of truth for the major and minor version (e.g. `"1.1.0"`). On every build, the workflow automatically computes `<major>.<minor>.<github.run_number>` (e.g. `1.1.1`, `1.1.2`, …) and passes it to Tauri via `--config`, so every merge to `main` produces a unique, cleanly upgradeable Windows installer without manual patch bumps.
   - **How to bump major or minor version:** Edit `"version"` in [`package.json`](./package.json) (for example `"2.1.0"` for a minor release or `"3.0.0"` for a major release), commit, and merge to `main` — you do not need to edit `src-tauri/tauri.conf.json` or `src-tauri/Cargo.toml`.
 

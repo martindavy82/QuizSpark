@@ -5,9 +5,14 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      create_release:
+        description: "Also publish a GitHub Release (marked pre-release outside main)"
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-windows:
@@ -60,3 +65,29 @@ jobs:
           name: QuizSpark-Windows-App-${{ steps.meta.outputs.version }}
           path: src-tauri/target/release/app.exe
           if-no-files-found: error
+
+      - name: Create GitHub Release with Windows installers
+        if: github.ref == 'refs/heads/main' || inputs.create_release == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $version = "${{ steps.meta.outputs.version }}"
+          $tag = "v$version"
+          $files = @(
+            Get-ChildItem -Path "src-tauri/target/release/bundle/nsis/*.exe", "src-tauri/target/release/bundle/msi/*.msi" |
+              ForEach-Object { $_.FullName }
+          )
+          if ($files.Count -eq 0) {
+            Write-Error "No Windows installer files found to attach to release."
+            exit 1
+          }
+          $extraFlags = @()
+          if ("${{ github.ref }}" -ne "refs/heads/main") {
+            $extraFlags += "--prerelease"
+          }
+          gh release create $tag @files `
+            --title "QuizSpark $version" `
+            --generate-notes `
+            --target "${{ github.sha }}" `
+            @extraFlags
