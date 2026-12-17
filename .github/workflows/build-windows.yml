@@ -1,4 +1,4 @@
-name: Build QuizSpark for Windows
+name: Build & Release QuizSpark (Windows & macOS)
 
 on:
   push:
@@ -15,7 +15,27 @@ permissions:
   contents: write
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Compute build version from package.json (major.minor.run_number)
+        id: meta
+        run: |
+          VERSION=$(node -e '
+            const pkg = require("./package.json");
+            const [major, minor = "0"] = String(pkg.version).split(".");
+            console.log(`${major}.${minor}.${process.env.GITHUB_RUN_NUMBER}`);
+          ')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Computed QuizSpark version: $VERSION"
+
   build-windows:
+    needs: version
     runs-on: windows-latest
 
     steps:
@@ -31,18 +51,10 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Compute build version from package.json (major.minor.run_number)
-        id: meta
+      - name: Write Tauri version override
         shell: pwsh
         run: |
-          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
-          $parts = $pkg.version.Split(".")
-          $major = $parts[0]
-          $minor = if ($parts.Length -ge 2) { $parts[1] } else { "0" }
-          $buildVersion = "$major.$minor.${{ github.run_number }}"
-          echo "version=$buildVersion" >> $env:GITHUB_OUTPUT
-          @{ version = $buildVersion } | ConvertTo-Json -Compress | Set-Content -Encoding utf8 tauri.version.json
-          echo "Building QuizSpark Windows version: $buildVersion"
+          @{ version = "${{ needs.version.outputs.version }}" } | ConvertTo-Json -Compress | Set-Content -Encoding utf8 tauri.version.json
 
       - name: Install JavaScript dependencies
         run: npm ci
@@ -53,7 +65,7 @@ jobs:
       - name: Save Windows installers
         uses: actions/upload-artifact@v7
         with:
-          name: QuizSpark-Windows-${{ steps.meta.outputs.version }}
+          name: QuizSpark-Windows-${{ needs.version.outputs.version }}
           path: |
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/msi/*.msi
@@ -62,32 +74,82 @@ jobs:
       - name: Save Windows application for testing
         uses: actions/upload-artifact@v7
         with:
-          name: QuizSpark-Windows-App-${{ steps.meta.outputs.version }}
+          name: QuizSpark-Windows-App-${{ needs.version.outputs.version }}
           path: src-tauri/target/release/app.exe
           if-no-files-found: error
 
-      - name: Create GitHub Release with Windows installers
-        if: github.ref == 'refs/heads/main' || inputs.create_release == true
+  build-macos:
+    needs: version
+    runs-on: macos-latest
+
+    steps:
+      - name: Download QuizSpark source
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install Rust (Apple Silicon + Intel universal targets)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Write Tauri version override
+        run: |
+          printf '{"version":"%s"}\n' "${{ needs.version.outputs.version }}" > tauri.version.json
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Build QuizSpark macOS universal application
+        run: npx tauri build --target universal-apple-darwin --config tauri.version.json
+
+      - name: Save macOS universal installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: QuizSpark-macOS-${{ needs.version.outputs.version }}
+          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+
+  release:
+    needs: [version, build-windows, build-macos]
+    if: github.ref == 'refs/heads/main' || inputs.create_release == true
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Windows installers
+        uses: actions/download-artifact@v8
+        with:
+          name: QuizSpark-Windows-${{ needs.version.outputs.version }}
+          path: release-assets
+
+      - name: Download macOS universal installer
+        uses: actions/download-artifact@v8
+        with:
+          name: QuizSpark-macOS-${{ needs.version.outputs.version }}
+          path: release-assets
+
+      - name: Create GitHub Release with Windows & macOS installers
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: pwsh
         run: |
-          $version = "${{ steps.meta.outputs.version }}"
-          $tag = "v$version"
-          $files = @(
-            Get-ChildItem -Path "src-tauri/target/release/bundle/nsis/*.exe", "src-tauri/target/release/bundle/msi/*.msi" |
-              ForEach-Object { $_.FullName }
-          )
-          if ($files.Count -eq 0) {
-            Write-Error "No Windows installer files found to attach to release."
+          VERSION="${{ needs.version.outputs.version }}"
+          TAG="v$VERSION"
+          mapfile -t FILES < <(find release-assets -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.dmg' \) | sort)
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo "No installer files found to attach to release." >&2
             exit 1
-          }
-          $extraFlags = @()
-          if ("${{ github.ref }}" -ne "refs/heads/main") {
-            $extraFlags += "--prerelease"
-          }
-          gh release create $tag @files `
-            --title "QuizSpark $version" `
-            --generate-notes `
-            --target "${{ github.sha }}" `
-            @extraFlags
+          fi
+          EXTRA_FLAGS=()
+          if [ "${{ github.ref }}" != "refs/heads/main" ]; then
+            EXTRA_FLAGS+=(--prerelease)
+          fi
+          gh release create "$TAG" "${FILES[@]}" \
+            --repo "${{ github.repository }}" \
+            --title "QuizSpark $VERSION" \
+            --generate-notes \
+            --target "${{ github.sha }}" \
+            "${EXTRA_FLAGS[@]}"
