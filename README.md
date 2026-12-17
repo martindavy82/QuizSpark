@@ -183,6 +183,8 @@ Merging to `main` triggers two GitHub Actions workflows automatically (both also
   - `CLOUDFLARE_API_TOKEN`
   - `CLOUDFLARE_ACCOUNT_ID`
 - **`.github/workflows/build-windows.yml`:** Builds the Tauri v2 Windows `.exe` / `.msi` installers on `windows-latest` and uploads them as workflow artifacts.
+  - **Versioning (`<major>.<minor>.<run_number>`):** [`package.json`](./package.json) is the single source of truth for the major and minor version (e.g. `"2.0.0"`). On every build, the workflow automatically computes `<major>.<minor>.<github.run_number>` (e.g. `2.0.1`, `2.0.2`, …) and passes it to Tauri via `--config`, so every merge to `main` produces a unique, cleanly upgradeable Windows installer without manual patch bumps.
+  - **How to bump major or minor version:** Edit `"version"` in [`package.json`](./package.json) (for example `"2.1.0"` for a minor release or `"3.0.0"` for a major release), commit, and merge to `main` — you do not need to edit `src-tauri/tauri.conf.json` or `src-tauri/Cargo.toml`.
 
 ### 3. Manual Deployment Checklist
 After making and testing your changes locally:

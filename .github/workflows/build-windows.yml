@@ -26,18 +26,24 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Read app version
+      - name: Compute build version from package.json (major.minor.run_number)
         id: meta
         shell: pwsh
         run: |
           $pkg = Get-Content package.json -Raw | ConvertFrom-Json
-          echo "version=$($pkg.version)" >> $env:GITHUB_OUTPUT
+          $parts = $pkg.version.Split(".")
+          $major = $parts[0]
+          $minor = if ($parts.Length -ge 2) { $parts[1] } else { "0" }
+          $buildVersion = "$major.$minor.${{ github.run_number }}"
+          echo "version=$buildVersion" >> $env:GITHUB_OUTPUT
+          @{ version = $buildVersion } | ConvertTo-Json -Compress | Set-Content -Encoding utf8 tauri.version.json
+          echo "Building QuizSpark Windows version: $buildVersion"
 
       - name: Install JavaScript dependencies
         run: npm ci
 
       - name: Build QuizSpark Windows application
-        run: npx tauri build
+        run: npx tauri build --config tauri.version.json
 
       - name: Save Windows installers
         uses: actions/upload-artifact@v7

@@ -6,6 +6,7 @@ dist/
 *.tsbuildinfo
 src-tauri/target/
 src-tauri/gen/
+tauri.version.json
 
 # ── Cloudflare / Wrangler ──
 .mf
