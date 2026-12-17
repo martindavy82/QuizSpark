@@ -4,6 +4,8 @@
  * Safe to run in Cloudflare Workers, browser, and Vitest (Node).
  */
 
+import type { PartyConfig, PlayMode } from "./party";
+
 export type StarterTeam = "blue" | "red" | "random";
 export type ScoringMode = "standard" | "mystery";
 export type WrongMode = "one" | "keep";
@@ -118,6 +120,9 @@ export type QuizSessionSummary = {
   quizOwnerId: string;
   quizShareSlug: string | null;
   status: QuizSessionStatus;
+  playMode: PlayMode;
+  joinCode: string | null;
+  partyConfig: PartyConfig | null;
   blueTeamName: string;
   redTeamName: string;
   blueScore: number;

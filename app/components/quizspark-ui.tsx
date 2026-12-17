@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import { Link, useLocation } from "react-router";
-import { Globe, Library, LogIn, Settings, Shield, User } from "lucide-react";
+import { Globe, Library, LogIn, Settings, Shield, User, Users } from "lucide-react";
 
 import type { AppUser } from "../lib/guards.server";
 
@@ -264,6 +264,10 @@ export function TopBar({
         <Link to="/explore" className={linkCls(pathname.startsWith("/explore"))}>
           <Globe className="h-4 w-4" />
           Shared quizzes
+        </Link>
+        <Link to="/join" className={linkCls(pathname.startsWith("/join"))}>
+          <Users className="h-4 w-4" />
+          Join room
         </Link>
       </div>
 

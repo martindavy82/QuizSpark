@@ -4,15 +4,22 @@ import { Link } from "react-router";
 import {
   ArrowLeft,
   Check,
+  Crown,
   Eye,
   EyeOff,
+  Lock,
   Pause,
   Play,
   Redo2,
+  RotateCcw,
   Sparkles,
+  Trophy,
   Undo2,
+  Unlock,
+  Users,
   Wifi,
   WifiOff,
+  X,
 } from "lucide-react";
 
 import type { Route } from "./+types/sessions.$id.remote";
@@ -21,9 +28,11 @@ import { requireUser } from "../lib/guards.server";
 import { getQuizById } from "../lib/quizzes.server";
 import { getSessionByIdForUser } from "../lib/sessions.server";
 import { normalizeRestoredSnapshot } from "../lib/quiz";
+import { normalizePartyConfig, type PartyRoomState } from "../lib/party";
 import type {
   ClientToRoomMessage,
   LiveRoomState,
+  PartyCommand,
   RemoteCommand,
   RoomPresence,
   RoomToClientMessage,
@@ -84,6 +93,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
   return {
     sessionId: session.id,
+    playMode: session.playMode,
+    joinCode: session.joinCode,
+    partyConfig: session.playMode === "party" ? normalizePartyConfig(session.partyConfig) : null,
     quiz: { id: quiz.id, title: quiz.title },
     initialRoomState,
   };
@@ -91,6 +103,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export default function SessionRemote({ loaderData }: Route.ComponentProps) {
   const [roomState, setRoomState] = useState<LiveRoomState>(loaderData.initialRoomState);
+  const [partyState, setPartyState] = useState<PartyRoomState | null>(null);
   const [wsStatus, setWsStatus] = useState<"connecting" | "open" | "reconnecting">("connecting");
   const [presence, setPresence] = useState<RoomPresence>({
     stageCount: 0,
@@ -137,11 +150,16 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
           if (msg.type === "room:welcome") {
             setPresence(msg.presence);
             if (msg.state) setRoomState(msg.state);
+            if (msg.partyState) setPartyState(msg.partyState);
           } else if (msg.type === "room:presence") {
             setPresence(msg.presence);
             if (msg.presence.stageCount > 0) setErrorBanner(null);
           } else if (msg.type === "room:state") {
             setRoomState(msg.state);
+            setPresence(msg.presence);
+            setErrorBanner(null);
+          } else if (msg.type === "party:state") {
+            setPartyState(msg.state);
             setPresence(msg.presence);
             setErrorBanner(null);
           } else if (msg.type === "room:error") {
@@ -201,6 +219,388 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
     ws.send(JSON.stringify({ type: "remote:command", command } satisfies ClientToRoomMessage));
   };
 
+  const sendPartyCommand = (command: PartyCommand) => {
+    const ws = wsRef.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      setErrorBanner("Reconnecting to session… please try again in a moment.");
+      return;
+    }
+    setErrorBanner(null);
+    ws.send(JSON.stringify({ type: "party:command", command } satisfies ClientToRoomMessage));
+  };
+
+  /* ── Audience Party Mode Remote Control ── */
+  if (loaderData.playMode === "party") {
+    const ps = partyState;
+    const q = ps?.currentQuestion ?? null;
+    const isFinal = ps ? ps.questionIndex >= ps.totalQuestions - 1 : false;
+    const totalVotes = ps
+      ? ps.voteCounts[0] + ps.voteCounts[1] + ps.voteCounts[2] + ps.voteCounts[3]
+      : 0;
+    const activePlayerBase = ps ? Math.max(ps.connectedPlayerCount, ps.playerCount) : 0;
+
+    return (
+      <main className="flex min-h-screen flex-col bg-[#07111f] text-white">
+        <header className="sticky top-0 z-30 border-b border-white/10 bg-[#07111f]/95 px-4 py-3 backdrop-blur md:px-6">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
+            <Link
+              to="/"
+              className="inline-flex h-10 touch-manipulation items-center gap-1.5 rounded-xl border border-white/10 bg-slate-900/80 px-3.5 text-sm font-black text-slate-200 transition hover:border-cyan-300/50 hover:bg-yellow-300 hover:text-slate-950"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Library
+            </Link>
+
+            <p className="hidden truncate text-sm font-black uppercase tracking-wider text-emerald-300 sm:block">
+              {loaderData.quiz.title} · Party {loaderData.joinCode ?? ""}
+            </p>
+
+            <span
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-black ${
+                wsStatus === "open" && ps
+                  ? "border-emerald-300/45 bg-emerald-300/15 text-emerald-200"
+                  : wsStatus === "open"
+                    ? "border-amber-300/45 bg-amber-300/15 text-amber-200"
+                    : "border-rose-300/40 bg-rose-300/15 text-rose-200"
+              }`}
+            >
+              {wsStatus === "open" && ps ? (
+                <>
+                  <Wifi className="h-3.5 w-3.5" /> Room live
+                </>
+              ) : wsStatus === "open" ? (
+                <>
+                  <WifiOff className="h-3.5 w-3.5" /> Waiting for stage
+                </>
+              ) : (
+                <>
+                  <WifiOff className="h-3.5 w-3.5" /> Connecting…
+                </>
+              )}
+            </span>
+          </div>
+        </header>
+
+        <div className="mx-auto grid w-full max-w-5xl flex-1 gap-4 px-4 py-4 md:grid-cols-[minmax(0,1fr)_320px] md:items-start md:gap-6 md:px-6 md:py-6">
+          {/* Primary column */}
+          <div className="flex flex-col gap-4">
+            {errorBanner && (
+              <div className="rounded-2xl border border-rose-300/35 bg-rose-300/10 p-4 text-sm font-bold text-rose-200">
+                {errorBanner}
+              </div>
+            )}
+
+            {!ps ? (
+              <section className="rounded-3xl border border-amber-300/35 bg-amber-300/10 p-6 text-center">
+                <p className="text-lg font-black text-amber-100">
+                  Waiting for presenter screen
+                </p>
+                <p className="mt-1 text-sm text-amber-200/90">
+                  Open this Audience Party session on your presenter computer to initialize room{" "}
+                  <span className="font-mono font-black">{loaderData.joinCode}</span>.
+                </p>
+              </section>
+            ) : ps.phase === "lobby" ? (
+              <section className="space-y-5 rounded-3xl border border-white/10 bg-slate-900/85 p-5 md:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-black uppercase tracking-widest text-cyan-300">
+                      Audience Lobby
+                    </p>
+                    <h1 className="mt-1 text-2xl font-black text-white">
+                      Room code:{" "}
+                      <span className="font-mono tracking-widest text-amber-300">
+                        {ps.joinCode}
+                      </span>
+                    </h1>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300/40 bg-emerald-300/10 px-3.5 py-1.5 text-sm font-black text-emerald-200">
+                    <Users className="h-4 w-4" />
+                    {ps.playerCount} joined
+                  </span>
+                </div>
+
+                <Button
+                  type="button"
+                  disabled={wsStatus !== "open"}
+                  onClick={() => sendPartyCommand({ action: "startQuiz" })}
+                  className={`h-14 w-full touch-manipulation bg-emerald-300 text-lg font-black text-slate-950 ${H}`}
+                >
+                  <Play className="mr-2 h-5 w-5" />
+                  Start Quiz
+                </Button>
+              </section>
+            ) : ps.phase === "voting" || ps.phase === "revealed" ? (
+              <section className="space-y-5 rounded-3xl border border-white/10 bg-slate-900/85 p-5 md:p-6">
+                {q && (
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-black uppercase tracking-wider text-cyan-300">
+                        {q.category || `Question ${ps.questionIndex + 1}`}
+                      </p>
+                      <span className="rounded-full border border-amber-300/40 bg-amber-300/15 px-3 py-0.5 text-xs font-black text-amber-200">
+                        {ps.answeredCount} / {activePlayerBase} answered
+                      </span>
+                    </div>
+                    <h1 className="mt-2 text-xl font-black leading-snug text-white md:text-2xl">
+                      {q.text}
+                    </h1>
+                    {showHostSpoiler && q.explanation && (
+                      <p className="mt-3 rounded-xl border border-emerald-300/20 bg-emerald-300/5 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100 md:text-sm">
+                        <span className="font-black uppercase tracking-wider text-emerald-300">
+                          Note:{" "}
+                        </span>
+                        {q.explanation}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {q && (
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {q.choices.map((choice, idx) => {
+                      const isCorrect =
+                        (ps.phase === "revealed" || showHostSpoiler) &&
+                        q.correctChoiceIndex === idx;
+                      const count = ps.voteCounts[idx] ?? 0;
+                      const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+                      return (
+                        <div
+                          key={idx}
+                          className={`flex items-center justify-between gap-2 rounded-2xl border p-3.5 ${
+                            isCorrect
+                              ? "border-emerald-300/55 bg-emerald-300/15 text-emerald-100"
+                              : "border-white/10 bg-slate-950/60 text-slate-200"
+                          }`}
+                        >
+                          <span className="text-sm font-black leading-snug md:text-base">
+                            <span className="mr-1.5 text-cyan-300">
+                              {String.fromCharCode(65 + idx)} ·
+                            </span>
+                            {choice}
+                          </span>
+                          <span className="shrink-0 text-right text-xs font-black">
+                            {ps.phase === "revealed" ? (
+                              <span>
+                                {pct}% ({count})
+                              </span>
+                            ) : isCorrect ? (
+                              <span className="inline-flex items-center gap-1 rounded bg-emerald-300/20 px-2 py-0.5 text-emerald-200">
+                                <Check className="h-3 w-3" /> Key
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {ps.phase === "voting" ? (
+                  <Button
+                    type="button"
+                    disabled={wsStatus !== "open"}
+                    onClick={() => sendPartyCommand({ action: "closeVoting" })}
+                    className={`h-14 w-full touch-manipulation bg-cyan-300 text-lg font-black text-slate-950 md:h-16 md:text-xl ${H}`}
+                  >
+                    Close voting &amp; reveal
+                  </Button>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {!isFinal && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={wsStatus !== "open"}
+                        onClick={() => sendPartyCommand({ action: "showLeaderboard" })}
+                        className={`h-14 touch-manipulation border-amber-300/45 bg-amber-300/15 text-base font-black text-amber-100 ${H}`}
+                      >
+                        <Trophy className="mr-2 h-5 w-5" />
+                        Show Leaderboard
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      disabled={wsStatus !== "open"}
+                      onClick={() =>
+                        sendPartyCommand({ action: isFinal ? "finishQuiz" : "nextQuestion" })
+                      }
+                      className={`h-14 touch-manipulation bg-amber-300 text-base font-black text-slate-950 ${
+                        isFinal ? "sm:col-span-2" : ""
+                      } ${H}`}
+                    >
+                      {isFinal ? "Show Final Podium" : "Next Question"}
+                    </Button>
+                  </div>
+                )}
+              </section>
+            ) : ps.phase === "leaderboard" ? (
+              <section className="space-y-4 rounded-3xl border border-amber-300/35 bg-slate-900/85 p-5 md:p-6">
+                <div className="flex items-center justify-between gap-2">
+                  <h1 className="flex items-center gap-2 text-2xl font-black text-white">
+                    <Trophy className="h-6 w-6 text-amber-300" />
+                    Leaderboard
+                  </h1>
+                  <span className="text-xs font-black uppercase tracking-wider text-slate-400">
+                    Top {Math.min(6, ps.leaderboard.length)}
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  {ps.leaderboard.slice(0, 6).map((e) => (
+                    <div
+                      key={e.playerId}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-950/60 px-3.5 py-2.5"
+                    >
+                      <span className="truncate font-black">
+                        <span className="mr-2 text-amber-300">#{e.rank}</span>
+                        {e.name}
+                      </span>
+                      <span className="shrink-0 font-black text-cyan-200">{e.score} pts</span>
+                    </div>
+                  ))}
+                </div>
+
+                <Button
+                  type="button"
+                  disabled={wsStatus !== "open"}
+                  onClick={() => sendPartyCommand({ action: "nextQuestion" })}
+                  className={`h-14 w-full touch-manipulation bg-amber-300 text-lg font-black text-slate-950 ${H}`}
+                >
+                  {isFinal ? "Show Final Podium" : "Next Question"}
+                </Button>
+              </section>
+            ) : (
+              <section className="space-y-4 rounded-3xl border border-amber-300/40 bg-slate-900/90 p-6 text-center">
+                <Crown className="mx-auto h-12 w-12 text-amber-300" />
+                <h1 className="text-3xl font-black text-amber-100">
+                  {ps.leaderboard[0] ? `${ps.leaderboard[0].name} wins!` : "Quiz complete!"}
+                </h1>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Button
+                    type="button"
+                    onClick={() => sendPartyCommand({ action: "restartParty" })}
+                    className={`h-12 bg-emerald-300 font-black text-slate-950 ${H}`}
+                  >
+                    <RotateCcw className="mr-2 h-4 w-4" />
+                    Play again
+                  </Button>
+                  <Link to="/">
+                    <Action type="button" className="h-12 w-full font-black">
+                      Back to Library
+                    </Action>
+                  </Link>
+                </div>
+              </section>
+            )}
+          </div>
+
+          {/* Sidebar: Progress, Room Controls & Player Roster */}
+          <aside className="flex flex-col gap-4 md:sticky md:top-20">
+            <section className="space-y-3 rounded-2xl border border-white/10 bg-slate-900/85 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-base font-black">
+                  {ps
+                    ? ps.phase === "lobby"
+                      ? `Lobby · ${ps.totalQuestions} Qs`
+                      : `Question ${ps.questionIndex + 1} of ${ps.totalQuestions}`
+                    : `Room ${loaderData.joinCode ?? ""}`}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowHostSpoiler((v) => !v)}
+                  className="inline-flex h-9 shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-xl border border-white/15 bg-slate-950/60 px-3 text-xs font-black text-slate-200 hover:border-cyan-300/50"
+                >
+                  {showHostSpoiler ? (
+                    <Eye className="h-3.5 w-3.5 text-emerald-300" />
+                  ) : (
+                    <EyeOff className="h-3.5 w-3.5 text-slate-400" />
+                  )}
+                  {showHostSpoiler ? "Key: On" : "Key: Off"}
+                </button>
+              </div>
+              {ps && (
+                <Progress
+                  value={((ps.questionIndex + 1) / Math.max(1, ps.totalQuestions)) * 100}
+                />
+              )}
+              {ps && (
+                <button
+                  type="button"
+                  onClick={() => sendPartyCommand({ action: "toggleLock" })}
+                  className={`flex h-11 w-full cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-xl border text-xs font-black transition ${
+                    ps.roomLocked
+                      ? "border-amber-300/45 bg-amber-300/15 text-amber-200"
+                      : "border-white/15 bg-slate-950/60 text-slate-200 hover:border-cyan-300/50"
+                  }`}
+                >
+                  {ps.roomLocked ? (
+                    <>
+                      <Lock className="h-3.5 w-3.5" /> Room Locked (tap to unlock)
+                    </>
+                  ) : (
+                    <>
+                      <Unlock className="h-3.5 w-3.5" /> Room Open (tap to lock)
+                    </>
+                  )}
+                </button>
+              )}
+            </section>
+
+            {ps && (
+              <section className="space-y-3 rounded-2xl border border-white/10 bg-slate-900/85 p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-black uppercase tracking-wider text-cyan-300">
+                    Players ({ps.players.length})
+                  </p>
+                  <span className="font-mono text-xs font-black text-amber-300">
+                    {ps.joinCode}
+                  </span>
+                </div>
+                {ps.players.length === 0 ? (
+                  <p className="text-xs text-slate-400">No players joined yet.</p>
+                ) : (
+                  <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+                    {ps.players.map((p) => (
+                      <div
+                        key={p.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-xs"
+                      >
+                        <span className="flex min-w-0 items-center gap-2 font-black text-white">
+                          <span
+                            className={`h-2 w-2 shrink-0 rounded-full ${
+                              p.connected ? "bg-emerald-300" : "bg-slate-500"
+                            }`}
+                          />
+                          <span className="truncate">{p.name}</span>
+                        </span>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="font-bold text-cyan-200">{p.score}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              sendPartyCommand({ action: "kickPlayer", playerId: p.id })
+                            }
+                            title={`Remove ${p.name}`}
+                            aria-label={`Remove ${p.name}`}
+                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-rose-300/30 text-rose-200 hover:bg-rose-400 hover:text-slate-950"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+          </aside>
+        </div>
+      </main>
+    );
+  }
+
+  /* ── Classic 2-Team Mode Remote Control ── */
   const snap = roomState.snapshot;
   const q = roomState.currentQuestion;
   const stageConnected = wsStatus === "open" && presence.stageCount > 0;

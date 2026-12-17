@@ -18,12 +18,22 @@ import {
   Target,
   Trash2,
   Undo2,
+  Users,
   Volume2,
   VolumeX,
   X,
   XCircle,
+  Zap,
 } from "lucide-react";
 
+import {
+  DEFAULT_PARTY_CONFIG,
+  normalizePartyConfig,
+  type PartyConfig,
+  type PartyNameMode,
+  type PartyScoringStyle,
+  type PlayMode,
+} from "../lib/party";
 import {
   GAME_TIMES,
   chooseBalancedOrdinaryScore,
@@ -74,6 +84,7 @@ import {
   SettingsCogButton,
   Shell,
 } from "./quizspark-ui";
+import { PartyStageView } from "./PartyStageView";
 import { useQuizSettings } from "./SettingsModal";
 
 type ManagedTimer = {
@@ -135,6 +146,19 @@ export function QuizStage({
   const [remoteQrDataUrl, setRemoteQrDataUrl] = useState<string | null>(null);
 
   const [screen, setScreen] = useState<StageScreen>("setup");
+  const [playMode, setPlayMode] = useState<PlayMode>(
+    autoResume && initialActiveSession?.playMode === "party" ? "party" : "classic",
+  );
+  const [partyConfig, setPartyConfig] = useState<PartyConfig>(
+    autoResume && initialActiveSession?.partyConfig
+      ? normalizePartyConfig(initialActiveSession.partyConfig)
+      : { ...DEFAULT_PARTY_CONFIG },
+  );
+  const [partyJoinCode, setPartyJoinCode] = useState<string | null>(
+    autoResume && initialActiveSession?.joinCode ? initialActiveSession.joinCode : null,
+  );
+  const [startingParty, setStartingParty] = useState(false);
+  const [partyStartError, setPartyStartError] = useState<string | null>(null);
   const [starter, setStarter] = useState<StarterTeam>(quiz.starter);
   const [scoringMode, setScoringMode] = useState<ScoringMode>(quiz.scoringMode);
   const [wrongMode, setWrongMode] = useState<WrongMode>(quiz.wrongMode);
@@ -340,12 +364,29 @@ export function QuizStage({
 
   const resumeFromSessionData = useCallback(
     (sess: QuizSessionData) => {
+      setSessionId(sess.id);
+      if (sess.playMode === "party" && sess.joinCode) {
+        setPlayMode("party");
+        setPartyJoinCode(sess.joinCode);
+        setPartyConfig(normalizePartyConfig(sess.partyConfig));
+        setScreen("play");
+        setSyncState("saved");
+        if (typeof window !== "undefined") {
+          const url = new URL(window.location.href);
+          url.searchParams.set("session", sess.id);
+          url.searchParams.delete("resume");
+          window.history.replaceState({}, "", url.toString());
+        }
+        return;
+      }
+
       const normalized = normalizeRestoredSnapshot(
         sess.state.snapshot,
         questions.length,
         sess.scoringMode,
       );
-      setSessionId(sess.id);
+      setPlayMode("classic");
+      setPartyJoinCode(null);
       setStarter(sess.starter);
       setScoringMode(sess.scoringMode);
       setWrongMode(sess.wrongMode);
@@ -500,9 +541,9 @@ export function QuizStage({
     [isSignedIn, questions.length, quiz.id],
   );
 
-  // Debounced auto-sync whenever live play or results state changes
+  // Debounced auto-sync whenever live Classic play or results state changes
   useEffect(() => {
-    if (screen === "setup") return;
+    if (screen === "setup" || playMode === "party") return;
     if (isSignedIn && !sessionId) return;
     const delay = screen === "results" ? 0 : 250;
     const t = setTimeout(() => {
@@ -601,7 +642,6 @@ export function QuizStage({
     resetTurn();
     setActiveSessionBanner(null);
     setLocalGuestSession(null);
-    setScreen("play");
 
     const initialSnapshot: GameSnapshot = {
       screen: "play",
@@ -621,6 +661,59 @@ export function QuizStage({
       readyForNext: false,
       scoreBag: freshBag,
     };
+
+    if (playMode === "party") {
+      if (!isSignedIn) {
+        setPartyStartError("Sign in to host a live Audience Party room.");
+        return;
+      }
+      setPartyStartError(null);
+      setStartingParty(true);
+      setSyncState("syncing");
+      try {
+        const res = await fetch("/api/sessions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            quizId: quiz.id,
+            playMode: "party",
+            partyConfig,
+            starter,
+            scoringMode,
+            wrongMode,
+            blueTeamName: freshTeams.blue.name,
+            redTeamName: freshTeams.red.name,
+            activeTeam: firstTeam,
+            state: { snapshot: initialSnapshot, history: [], future: [] },
+          }),
+        });
+        const data = (await res.json()) as { session?: QuizSessionData; error?: string };
+        if (res.ok && data.session && data.session.joinCode) {
+          setSessionId(data.session.id);
+          setPartyJoinCode(data.session.joinCode);
+          setSyncState("saved");
+          setScreen("play");
+          if (typeof window !== "undefined") {
+            const url = new URL(window.location.href);
+            url.searchParams.set("session", data.session.id);
+            url.searchParams.delete("resume");
+            window.history.replaceState({}, "", url.toString());
+          }
+        } else {
+          setSyncState("error");
+          setPartyStartError(data.error || "Could not start Audience Party room.");
+        }
+      } catch {
+        setSyncState("error");
+        setPartyStartError("Could not reach the server. Check your connection and try again.");
+      } finally {
+        setStartingParty(false);
+      }
+      return;
+    }
+
+    setPartyJoinCode(null);
+    setScreen("play");
 
     if (isSignedIn) {
       setSyncState("syncing");
@@ -902,7 +995,7 @@ export function QuizStage({
   /* ── Clean ref-backed keyboard listener ── */
   const keyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyHandlerRef.current = (e: KeyboardEvent) => {
-    if (screen !== "play" || e.repeat) return;
+    if (screen !== "play" || playMode === "party" || e.repeat) return;
     const target = e.target as HTMLElement | null;
     if (
       target &&
@@ -1021,9 +1114,15 @@ export function QuizStage({
 
   latestRoomStateRef.current = liveRoomState;
 
-  // Connect WebSocket as "stage" while an authenticated session is active
+  // Connect WebSocket as "stage" while an authenticated Classic session is active
   useEffect(() => {
-    if (!isSignedIn || !sessionId || screen === "setup" || typeof window === "undefined") {
+    if (
+      !isSignedIn ||
+      !sessionId ||
+      screen === "setup" ||
+      playMode === "party" ||
+      typeof window === "undefined"
+    ) {
       setControllerCount(0);
       return;
     }
@@ -1106,7 +1205,7 @@ export function QuizStage({
       }
       setControllerCount(0);
     };
-  }, [isSignedIn, screen === "setup", sessionId]);
+  }, [isSignedIn, playMode, screen === "setup", sessionId]);
 
   // Push live state to QuizRoom whenever stage state changes
   useEffect(() => {
@@ -1181,8 +1280,9 @@ export function QuizStage({
                 {resumableCloud ? (
                   <>
                     <h2 className="mt-1 text-2xl font-black text-white">
-                      {resumableCloud.blueTeamName} {resumableCloud.blueScore} —{" "}
-                      {resumableCloud.redScore} {resumableCloud.redTeamName}
+                      {resumableCloud.playMode === "party"
+                        ? `Audience Party · Code ${resumableCloud.joinCode ?? "LIVE"}`
+                        : `${resumableCloud.blueTeamName} ${resumableCloud.blueScore} — ${resumableCloud.redScore} ${resumableCloud.redTeamName}`}
                     </h2>
                     <p className="mt-1 text-sm text-slate-300">
                       Question {resumableCloud.questionIndex + 1} of{" "}
@@ -1236,139 +1336,330 @@ export function QuizStage({
 
         <Panel>
           <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
-            <h3 className="text-lg font-black text-cyan-200">Team names</h3>
+            <h3 className="text-lg font-black text-cyan-200">Play mode</h3>
             <p className="mt-1 text-sm text-slate-400">
-              Click or tap a team name below to change it.
+              Run a classic two-team stage show, or open a live Audience Party room where players
+              join from their phones.
             </p>
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {(["blue", "red"] as const).map((id) => (
-                <input
-                  key={id}
-                  className={`editbox border ${id === "red" ? "!border-rose-300" : "!border-cyan-300"}`}
-                  value={teams[id].name}
-                  onChange={(e) =>
-                    setTeams((a) => ({
-                      ...a,
-                      [id]: { ...a[id], name: e.target.value },
-                    }))
-                  }
-                />
-              ))}
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPlayMode("classic");
+                  setPartyStartError(null);
+                }}
+                className={`cursor-pointer rounded-xl border p-4 text-left transition ${
+                  playMode === "classic"
+                    ? "border-cyan-300 bg-cyan-300/15"
+                    : "border-white/10 hover:border-cyan-300/40"
+                }`}
+              >
+                <span className="flex items-center gap-2 font-black text-white">
+                  <Sparkles className="h-5 w-5 text-cyan-300" /> Classic (2 Teams)
+                </span>
+                <span className="mt-2 block text-sm text-slate-400">
+                  Blue vs Red turn-based game show with Mystery Letters and Keep Trying.
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPlayMode("party");
+                  setPartyStartError(null);
+                }}
+                className={`cursor-pointer rounded-xl border p-4 text-left transition ${
+                  playMode === "party"
+                    ? "border-emerald-300 bg-emerald-300/15"
+                    : "border-white/10 hover:border-emerald-300/40"
+                }`}
+              >
+                <span className="flex items-center gap-2 font-black text-white">
+                  <Users className="h-5 w-5 text-emerald-300" /> Audience Party (Live Phones)
+                </span>
+                <span className="mt-2 block text-sm text-slate-400">
+                  Everyone joins via QR or 4-letter code (no login), answers on their phone, and
+                  competes on a live host-paced leaderboard.
+                </span>
+              </button>
             </div>
           </section>
 
-          <div className="space-y-5">
-            <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
-              <h3 className="text-lg font-black text-cyan-200">Starting team</h3>
-              <p className="mt-1 text-sm text-slate-400">
-                Choose which team answers first, or let QuizSpark decide randomly.
-              </p>
-              <div className="mt-4 grid gap-3 md:grid-cols-3">
-                <Choice
-                  active={starter === "blue"}
-                  onClick={() => {
-                    setStarter("blue");
-                    persistSetupOption({ starter: "blue" });
-                  }}
-                >
-                  {teams.blue.name || "Blue Team"} starts
-                </Choice>
-                <Choice
-                  active={starter === "red"}
-                  onClick={() => {
-                    setStarter("red");
-                    persistSetupOption({ starter: "red" });
-                  }}
-                >
-                  {teams.red.name || "Red Team"} starts
-                </Choice>
-                <Choice
-                  active={starter === "random"}
-                  onClick={() => {
-                    setStarter("random");
-                    persistSetupOption({ starter: "random" });
-                  }}
-                >
-                  Choose starting team randomly
-                </Choice>
-              </div>
-            </section>
-
-            <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
-              <h3 className="text-lg font-black text-cyan-200">Scoring</h3>
-              <div className="mt-4 grid gap-3 md:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setScoringMode("standard");
-                    persistSetupOption({ scoringMode: "standard" });
-                  }}
-                  className={`cursor-pointer rounded-xl border p-4 text-left transition ${
-                    scoringMode === "standard"
-                      ? "border-amber-300 bg-amber-300/15"
-                      : "border-white/10 hover:border-cyan-300/40"
-                  }`}
-                >
-                  <span className="flex items-center gap-2 font-black">
-                    <Target className="h-5 w-5" /> Standard scoring
-                  </span>
-                  <span className="mt-2 block text-sm text-slate-400">
-                    Each correct answer scores 1 point. No mystery letters.
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setScoringMode("mystery");
-                    persistSetupOption({ scoringMode: "mystery" });
-                  }}
-                  className={`cursor-pointer rounded-xl border p-4 text-left transition ${
-                    scoringMode === "mystery"
-                      ? "border-amber-300 bg-amber-300/15"
-                      : "border-white/10 hover:border-cyan-300/40"
-                  }`}
-                >
-                  <span className="flex items-center gap-2 font-black">
-                    <Gift className="h-5 w-5" /> Mystery scoring
-                  </span>
-                  <span className="mt-2 block text-sm text-slate-400">
-                    After a correct answer, the team chooses a letter to reveal a mystery score.
-                  </span>
-                </button>
-              </div>
-            </section>
-
-            <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h3 className="flex items-center gap-2 text-lg font-black text-cyan-200">
-                    <RotateCcw className="h-5 w-5" /> Keep Trying
-                  </h3>
-                  <p className="mt-1 max-w-3xl text-sm text-slate-400">
-                    {wrongMode === "keep"
-                      ? "Teams continue guessing until the correct answer is found. Mystery games build towards a decisive two-letter finale where the trailing team has an equal chance of winning or losing."
-                      : "A wrong answer ends the question immediately and scores no points. In Mystery games, there is no guaranteed finale outcome. The result depends entirely on the scores earned during play."}
+          {playMode === "party" ? (
+            <div className="space-y-5">
+              {!isSignedIn && (
+                <div className="rounded-2xl border border-amber-300/40 bg-amber-300/10 p-4 text-sm text-amber-100">
+                  <p className="font-black">Sign in required for Audience Party</p>
+                  <p className="mt-1 text-amber-200/90">
+                    Hosting a live room requires a free QuizSpark account so your room stays synced
+                    across devices.{" "}
+                    <Link to="/login" className="font-black text-white underline">
+                      Sign in
+                    </Link>
                   </p>
                 </div>
-                <Button
-                  type="button"
-                  onClick={() => {
-                    const next: WrongMode = wrongMode === "keep" ? "one" : "keep";
-                    setWrongMode(next);
-                    persistSetupOption({ wrongMode: next });
-                  }}
-                  variant="outline"
-                  className={`min-w-44 font-black ${
-                    wrongMode === "keep"
-                      ? "border-emerald-300/40 bg-emerald-300/10 text-emerald-200"
-                      : "border-white/15 bg-white/5 text-slate-300"
-                  }`}
-                >
-                  {wrongMode === "keep" ? "Keep Trying: On" : "Keep Trying: Off"}
-                </Button>
+              )}
+
+              <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
+                <h3 className="text-lg font-black text-cyan-200">Audience scoring</h3>
+                <p className="mt-1 text-sm text-slate-400">
+                  All questions are host-paced — you choose when to close voting and reveal the
+                  answer.
+                </p>
+                <div className="mt-4 grid gap-3 md:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPartyConfig((c) => ({ ...c, scoringStyle: "flat" as PartyScoringStyle }))
+                    }
+                    className={`cursor-pointer rounded-xl border p-4 text-left transition ${
+                      partyConfig.scoringStyle === "flat"
+                        ? "border-amber-300 bg-amber-300/15"
+                        : "border-white/10 hover:border-cyan-300/40"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 font-black text-white">
+                      <Target className="h-5 w-5" /> Standard points
+                    </span>
+                    <span className="mt-2 block text-sm text-slate-400">
+                      Every correct answer scores 100 points — no speed pressure.
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPartyConfig((c) => ({ ...c, scoringStyle: "speed" as PartyScoringStyle }))
+                    }
+                    className={`cursor-pointer rounded-xl border p-4 text-left transition ${
+                      partyConfig.scoringStyle === "speed"
+                        ? "border-amber-300 bg-amber-300/15"
+                        : "border-white/10 hover:border-cyan-300/40"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 font-black text-white">
+                      <Zap className="h-5 w-5" /> Speed-weighted points
+                    </span>
+                    <span className="mt-2 block text-sm text-slate-400">
+                      100 base points plus up to +100 bonus for faster answers (late right answers
+                      still earn 100 pts).
+                    </span>
+                  </button>
+                </div>
+
+                {partyConfig.scoringStyle === "speed" && (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-900/60 px-4 py-3">
+                    <span className="text-sm font-bold text-slate-300">
+                      Speed bonus window (voting still closes only when you tap Reveal):
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {[15, 20, 30].map((sec) => (
+                        <button
+                          key={sec}
+                          type="button"
+                          onClick={() =>
+                            setPartyConfig((c) => ({ ...c, speedWindowSeconds: sec }))
+                          }
+                          className={`h-9 cursor-pointer rounded-lg border px-3 text-sm font-black transition ${
+                            partyConfig.speedWindowSeconds === sec
+                              ? "border-amber-300 bg-amber-300 text-slate-950"
+                              : "border-white/15 bg-slate-950/60 text-slate-200 hover:border-cyan-300/50"
+                          }`}
+                        >
+                          {sec}s
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
+                <h3 className="text-lg font-black text-cyan-200">Player names</h3>
+                <p className="mt-1 text-sm text-slate-400">
+                  Choose whether players get instant family-friendly auto-generated names or can
+                  type their own.
+                </p>
+                <div className="mt-4 grid gap-3 md:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPartyConfig((c) => ({ ...c, nameMode: "auto" as PartyNameMode }))
+                    }
+                    className={`cursor-pointer rounded-xl border p-4 text-left transition ${
+                      partyConfig.nameMode === "auto"
+                        ? "border-emerald-300 bg-emerald-300/15"
+                        : "border-white/10 hover:border-cyan-300/40"
+                    }`}
+                  >
+                    <span className="font-black text-white">Auto-generated names only</span>
+                    <span className="mt-2 block text-sm text-slate-400">
+                      Zero typing &amp; guaranteed family-friendly (e.g. Cosmic Otter, Turbo Badger)
+                      with a 1-tap reroll button.
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPartyConfig((c) => ({ ...c, nameMode: "custom" as PartyNameMode }))
+                    }
+                    className={`cursor-pointer rounded-xl border p-4 text-left transition ${
+                      partyConfig.nameMode === "custom"
+                        ? "border-emerald-300 bg-emerald-300/15"
+                        : "border-white/10 hover:border-cyan-300/40"
+                    }`}
+                  >
+                    <span className="font-black text-white">Allow custom names</span>
+                    <span className="mt-2 block text-sm text-slate-400">
+                      Pre-filled with a fun random name so players can join in one tap or type their
+                      own name (you can kick anyone from the lobby).
+                    </span>
+                  </button>
+                </div>
+              </section>
+
+              {partyStartError && (
+                <div className="rounded-2xl border border-rose-300/40 bg-rose-400/10 p-4 text-sm font-bold text-rose-200">
+                  {partyStartError}
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
+                <h3 className="text-lg font-black text-cyan-200">Team names</h3>
+                <p className="mt-1 text-sm text-slate-400">
+                  Click or tap a team name below to change it.
+                </p>
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {(["blue", "red"] as const).map((id) => (
+                    <input
+                      key={id}
+                      className={`editbox border ${id === "red" ? "!border-rose-300" : "!border-cyan-300"}`}
+                      value={teams[id].name}
+                      onChange={(e) =>
+                        setTeams((a) => ({
+                          ...a,
+                          [id]: { ...a[id], name: e.target.value },
+                        }))
+                      }
+                    />
+                  ))}
+                </div>
+              </section>
+
+              <div className="space-y-5">
+                <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
+                  <h3 className="text-lg font-black text-cyan-200">Starting team</h3>
+                  <p className="mt-1 text-sm text-slate-400">
+                    Choose which team answers first, or let QuizSpark decide randomly.
+                  </p>
+                  <div className="mt-4 grid gap-3 md:grid-cols-3">
+                    <Choice
+                      active={starter === "blue"}
+                      onClick={() => {
+                        setStarter("blue");
+                        persistSetupOption({ starter: "blue" });
+                      }}
+                    >
+                      {teams.blue.name || "Blue Team"} starts
+                    </Choice>
+                    <Choice
+                      active={starter === "red"}
+                      onClick={() => {
+                        setStarter("red");
+                        persistSetupOption({ starter: "red" });
+                      }}
+                    >
+                      {teams.red.name || "Red Team"} starts
+                    </Choice>
+                    <Choice
+                      active={starter === "random"}
+                      onClick={() => {
+                        setStarter("random");
+                        persistSetupOption({ starter: "random" });
+                      }}
+                    >
+                      Choose starting team randomly
+                    </Choice>
+                  </div>
+                </section>
+
+                <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
+                  <h3 className="text-lg font-black text-cyan-200">Scoring</h3>
+                  <div className="mt-4 grid gap-3 md:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setScoringMode("standard");
+                        persistSetupOption({ scoringMode: "standard" });
+                      }}
+                      className={`cursor-pointer rounded-xl border p-4 text-left transition ${
+                        scoringMode === "standard"
+                          ? "border-amber-300 bg-amber-300/15"
+                          : "border-white/10 hover:border-cyan-300/40"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 font-black">
+                        <Target className="h-5 w-5" /> Standard scoring
+                      </span>
+                      <span className="mt-2 block text-sm text-slate-400">
+                        Each correct answer scores 1 point. No mystery letters.
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setScoringMode("mystery");
+                        persistSetupOption({ scoringMode: "mystery" });
+                      }}
+                      className={`cursor-pointer rounded-xl border p-4 text-left transition ${
+                        scoringMode === "mystery"
+                          ? "border-amber-300 bg-amber-300/15"
+                          : "border-white/10 hover:border-cyan-300/40"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 font-black">
+                        <Gift className="h-5 w-5" /> Mystery scoring
+                      </span>
+                      <span className="mt-2 block text-sm text-slate-400">
+                        After a correct answer, the team chooses a letter to reveal a mystery score.
+                      </span>
+                    </button>
+                  </div>
+                </section>
+
+                <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <h3 className="flex items-center gap-2 text-lg font-black text-cyan-200">
+                        <RotateCcw className="h-5 w-5" /> Keep Trying
+                      </h3>
+                      <p className="mt-1 max-w-3xl text-sm text-slate-400">
+                        {wrongMode === "keep"
+                          ? "Teams continue guessing until the correct answer is found. Mystery games build towards a decisive two-letter finale where the trailing team has an equal chance of winning or losing."
+                          : "A wrong answer ends the question immediately and scores no points. In Mystery games, there is no guaranteed finale outcome. The result depends entirely on the scores earned during play."}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        const next: WrongMode = wrongMode === "keep" ? "one" : "keep";
+                        setWrongMode(next);
+                        persistSetupOption({ wrongMode: next });
+                      }}
+                      variant="outline"
+                      className={`min-w-44 font-black ${
+                        wrongMode === "keep"
+                          ? "border-emerald-300/40 bg-emerald-300/10 text-emerald-200"
+                          : "border-white/15 bg-white/5 text-slate-300"
+                      }`}
+                    >
+                      {wrongMode === "keep" ? "Keep Trying: On" : "Keep Trying: Off"}
+                    </Button>
+                  </div>
+                </section>
               </div>
-            </section>
-          </div>
+            </>
+          )}
 
           <div className="rounded-2xl border border-cyan-300/20 bg-slate-950/55 p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -1434,14 +1725,53 @@ export function QuizStage({
 
           <Button
             type="button"
-            disabled={!quizReady}
+            disabled={!quizReady || startingParty || (playMode === "party" && !isSignedIn)}
             onClick={startGame}
             className="h-16 w-full bg-emerald-300 text-xl font-black text-slate-950 hover:bg-yellow-300"
           >
-            {resumableCloud || resumableGuest ? "Start fresh quiz" : "Start quiz"}
+            {startingParty
+              ? "Opening Audience Party room…"
+              : playMode === "party"
+                ? "Open Audience Party lobby"
+                : resumableCloud || resumableGuest
+                  ? "Start fresh quiz"
+                  : "Start quiz"}
           </Button>
         </Panel>
       </Shell>
+    );
+  }
+
+  /* ── Screen 1b: Audience Party Stage ── */
+  if (playMode === "party" && sessionId && partyJoinCode) {
+    return (
+      <PartyStageView
+        quiz={quiz}
+        sessionId={sessionId}
+        joinCode={partyJoinCode}
+        partyConfig={partyConfig}
+        backTo={backTo}
+        backLabel={backLabel}
+        onReturnToSetup={() => {
+          setScreen("setup");
+        }}
+        onSyncSessionProgress={(nextQuestionIndex, completed) => {
+          if (!isSignedIn || !sessionId) return;
+          const snap = captureGameSnapshot({
+            screen: completed ? "results" : "play",
+            questionIndex: nextQuestionIndex,
+          });
+          fetch(`/api/sessions/${sessionId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              status: completed ? "completed" : "active",
+              totalQuestions: questions.length,
+              state: { snapshot: snap, history: [], future: [] },
+            }),
+          }).catch(() => {});
+        }}
+      />
     );
   }
 

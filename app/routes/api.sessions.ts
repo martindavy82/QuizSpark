@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import type { Route } from "./+types/api.sessions";
 import type { AuthEnv } from "../lib/auth.server";
 import { requireApiUser } from "../lib/guards.server";
+import { normalizePartyConfig, type PlayMode } from "../lib/party";
 import type {
   PersistedSessionState,
   ScoringMode,
@@ -51,7 +52,13 @@ export async function action({ request }: Route.ActionArgs) {
     body.wrongMode === "one" || body.wrongMode === "keep" ? body.wrongMode : "keep";
   const activeTeam: TeamId = body.activeTeam === "red" ? "red" : "blue";
 
+  const playMode: PlayMode = body.playMode === "party" ? "party" : "classic";
+  const partyConfig =
+    playMode === "party" ? normalizePartyConfig(body.partyConfig) : null;
+
   const session = await startQuizSession(env.DB, user.id, quizId, {
+    playMode,
+    partyConfig,
     starter,
     scoringMode,
     wrongMode,
