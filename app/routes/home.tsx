@@ -529,11 +529,11 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                     type="button"
                     variant="outline"
                     onClick={() => handleAbandonSession(s.id)}
-                    className="h-10 w-10 border-rose-300/30 p-0 text-rose-200 hover:bg-rose-400 hover:text-slate-950"
+                    className="h-10 w-10 shrink-0 border-rose-300/30 !p-0 text-rose-200 hover:bg-rose-400 hover:text-slate-950"
                     title="End this active session"
                     aria-label="End this active session"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4 shrink-0" />
                   </Button>
                 </div>
               </div>
