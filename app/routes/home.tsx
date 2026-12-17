@@ -33,6 +33,7 @@ import {
   type QuizSessionSummary,
 } from "../lib/quiz";
 import { downloadJsonFile } from "../lib/sound.client";
+import { warmOfflineQuizzes } from "../lib/offline.client";
 import {
   Action,
   Button,
@@ -109,6 +110,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
     setLibrary(loaderData.library);
     setActiveSessions(loaderData.activeSessions);
   }, [loaderData.library, loaderData.activeSessions]);
+
+  // Proactively cache the user's quizzes in the Service Worker for offline playback
+  useEffect(() => {
+    if (!loaderData.user || library.length === 0) return;
+    warmOfflineQuizzes(library.map((q) => q.id));
+  }, [loaderData.user, library]);
 
   useEffect(() => {
     if (!showWelcome || typeof window === "undefined") return;
@@ -502,14 +509,18 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                   <Link to={sessionResumeUrl(s)}>
                     <Button
                       type="button"
-                      className={`bg-emerald-300 font-black text-slate-950 ${H}`}
+                      className={`h-10 bg-emerald-300 font-black text-slate-950 ${H}`}
                     >
                       <Play className="mr-1.5 h-4 w-4" />
                       Resume stage
                     </Button>
                   </Link>
                   <Link to={`/sessions/${encodeURIComponent(s.id)}/remote`}>
-                    <Action type="button" title="Control this live quiz from your phone or second device">
+                    <Action
+                      type="button"
+                      className="h-10"
+                      title="Control this live quiz from your phone or iPad"
+                    >
                       <Smartphone className="mr-1.5 h-4 w-4" />
                       Remote
                     </Action>
@@ -518,8 +529,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                     type="button"
                     variant="outline"
                     onClick={() => handleAbandonSession(s.id)}
-                    className="border-rose-300/30 text-rose-200 hover:bg-rose-400 hover:text-slate-950"
+                    className="h-10 w-10 border-rose-300/30 p-0 text-rose-200 hover:bg-rose-400 hover:text-slate-950"
                     title="End this active session"
+                    aria-label="End this active session"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -530,7 +542,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </section>
       )}
 
-      <div className="mt-7 grid gap-3 md:grid-cols-[1fr_250px_auto_auto]">
+      <div className="mt-7 grid gap-3 md:grid-cols-[1fr_210px_auto_auto]">
         <input
           className="editbox"
           placeholder="Search quizzes…"

@@ -520,7 +520,7 @@ export default function EditQuiz({ loaderData }: Route.ComponentProps) {
                 Enter four possible answers below, then click the letter of the correct answer.
               </p>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {edited.choices.map((choice, i) => (
                   <div
                     key={i}

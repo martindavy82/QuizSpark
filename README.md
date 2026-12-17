@@ -13,8 +13,10 @@ QuizSpark is a team-based quiz creation, sharing, and presentation web applicati
 - **Full Desktop JSON Compatibility:** Import existing QuizSpark `.quiz.json` (v1 & v2), full library backups (`quiz-show-library`), and question-bank backups (`quiz-show-question-bank`), and export back to JSON at any time.
 - **Reusable Question Bank:** Cloud-saved per-user bank with duplicate wording protection, category filtering, search, sort, inline editing, undo delete, and JSON backup/restore.
 - **Shared & Public Quizzes (`/explore` & `/share/:slug`):** Share any completed quiz as **Unlisted** (anyone with link) or **Public** (listed in the community catalog). Anyone can play shared quizzes directly, and signed-in hosts can copy one into their own library to customise.
-- **Full Presenter Stage & Cross-Device Session Tracking:** Two-team Blue vs. Red gameplay, Standard & Mystery tile scoring, balanced score-bag math, 50/50 decisive two-tile finale, Keep Trying / One Chance modes, pause-safe timers, keyboard shortcuts (`A–D`/`1–4`, `Enter`, `U`/`Backspace`, `Space`), sound effects, **Prev Q** + persistent **Undo** without losing running scores, mid-game *Return to edit* / *Return to game*, and D1 session resume from any device.
-- **Second-Device Remote Control (`QuizRoom` Durable Object + WebSockets):** Control a live quiz presenting on a laptop/projector from your phone signed into the same account (`/sessions/:id/remote`) — select/check answers, pick mystery tiles, advance/go back, undo, pause, and view a private host answer key & explanation in real time. Built on a role-tagged Hibernatable WebSocket Durable Object (`stage` / `controller` / future `player`) ready for Party Mode rooms.
+- **Full Presenter Stage & Cross-Device Session Tracking:** Two-team Blue vs. Red gameplay, Standard & Mystery tile scoring, balanced score-bag math, 50/50 decisive two-tile finale, Keep Trying / One Chance modes, pause-safe timers, keyboard shortcuts (`A–D`/`1–4`, `Enter`, `U`/`Backspace` Undo, `R` Redo, `Space` Pause), sound effects, persistent **Undo & Redo** without losing running scores, mid-game *Return to edit* / *Return to game*, and D1 session resume from any device.
+- **Second-Device Remote Control (`QuizRoom` Durable Object + WebSockets):** Control a live quiz presenting on a laptop/projector from your phone or iPad signed into the same account (`/sessions/:id/remote`, with a scannable **QR code** right inside the Stage's Remote dialog) — select/check answers, pick mystery tiles, advance, undo/redo, pause, and view a private host answer key & explanation in real time. Responsive single-column layout for phones and 2-column dashboard for iPads. Built on a role-tagged Hibernatable WebSocket Durable Object (`stage` / `controller` / future `player`) ready for Party Mode rooms.
+- **Offline Support (Service Worker + PWA Manifest):** Pre-caches static assets, game sounds, and your saved quizzes while online (`public/sw.js`) so you can still open the website, access your quizzes, and run games locally even if venue Wi-Fi drops.
+- **Windows Desktop Installer & Automated CI/CD:** GitHub Actions workflows automatically build a new Windows `.exe`/`.msi` installer via Tauri (`src-tauri/`) and deploy the live web app + D1 migrations to Cloudflare Workers on every merge to `main`.
 - **Admin Portal (`/admin`):** Manage user roles (with self-demote and last-admin protection) and moderate publicly shared quizzes.
 
 ---
@@ -175,7 +177,14 @@ Or, if deploying with a Cloudflare API token, create a gitignored `.cloudflare.e
 set -a; . ./.cloudflare.env; set +a
 ```
 
-### 2. Routine Deployment Checklist
+### 2. Automatic Deployment & Windows Builds via GitHub Actions
+Merging to `main` triggers two GitHub Actions workflows automatically (both also support manual **Run workflow**):
+- **`.github/workflows/deploy-cloudflare.yml`:** Runs unit tests, typecheck, remote D1 migrations, and deploys to Cloudflare Workers. Requires two GitHub repository secrets (**Settings → Secrets and variables → Actions**):
+  - `CLOUDFLARE_API_TOKEN`
+  - `CLOUDFLARE_ACCOUNT_ID`
+- **`.github/workflows/build-windows.yml`:** Builds the Tauri v2 Windows `.exe` / `.msi` installers on `windows-latest` and uploads them as workflow artifacts.
+
+### 3. Manual Deployment Checklist
 After making and testing your changes locally:
 ```sh
 npm run test
@@ -186,7 +195,7 @@ npm run deploy              # runs `rm -rf build && npm run build && wrangler de
 
 > **Tip:** `npm run deploy` deliberately deletes `build/` first so newly added or renamed routes never ship stale chunks. When a deploy adds a brand-new route, allow ~20–30 seconds for Cloudflare's edge to finish propagating it.
 
-### 3. Setting Up a Brand-New Cloudflare Environment From Scratch
+### 4. Setting Up a Brand-New Cloudflare Environment From Scratch
 If you ever deploy QuizSpark to a fresh Cloudflare account or staging Worker:
 1. **Create a D1 database:**
    ```sh

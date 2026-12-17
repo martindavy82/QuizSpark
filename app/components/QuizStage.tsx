@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { motion } from "framer-motion";
+import QRCode from "qrcode";
 import {
   ArrowLeft,
   Check,
-  ChevronLeft,
   Cloud,
+  CloudOff,
   Copy,
   Gift,
   Pause,
   Play,
+  Redo2,
   RotateCcw,
   Smartphone,
   Sparkles,
@@ -126,10 +128,11 @@ export function QuizStage({
   const [sessionId, setSessionId] = useState<string | null>(
     autoResume && initialActiveSession ? initialActiveSession.id : null,
   );
-  const [syncState, setSyncState] = useState<"idle" | "syncing" | "saved" | "error">("idle");
+  const [syncState, setSyncState] = useState<"idle" | "syncing" | "saved" | "offline" | "error">("idle");
   const [controllerCount, setControllerCount] = useState(0);
   const [remoteModalOpen, setRemoteModalOpen] = useState(false);
   const [copiedRemoteUrl, setCopiedRemoteUrl] = useState(false);
+  const [remoteQrDataUrl, setRemoteQrDataUrl] = useState<string | null>(null);
 
   const [screen, setScreen] = useState<StageScreen>("setup");
   const [starter, setStarter] = useState<StarterTeam>(quiz.starter);
@@ -153,6 +156,7 @@ export function QuizStage({
   const [celebratingTeam, setCelebratingTeam] = useState<TeamId | null>(null);
   const [readyForNext, setReadyForNext] = useState(false);
   const [history, setHistory] = useState<GameSnapshot[]>([]);
+  const [future, setFuture] = useState<GameSnapshot[]>([]);
   const [paused, setPaused] = useState(false);
 
   const scoreBagRef = useRef<number[]>(shuffle([1, 2, 3, 4, 5, 6]));
@@ -303,6 +307,7 @@ export function QuizStage({
   const pushGameSnapshot = () => {
     const snapshot = captureGameSnapshot();
     setHistory((items) => [...items.slice(-79), snapshot]);
+    setFuture([]);
   };
 
   const restoreGameSnapshot = useCallback(
@@ -345,6 +350,7 @@ export function QuizStage({
       setScoringMode(sess.scoringMode);
       setWrongMode(sess.wrongMode);
       setHistory(sess.state.history || []);
+      setFuture(sess.state.future || []);
       restoreGameSnapshot(normalized, { allowResults: sess.status === "completed" });
       setPausedState(false);
       setSyncState("saved");
@@ -369,6 +375,7 @@ export function QuizStage({
       setScoringMode(rec.scoringMode);
       setWrongMode(rec.wrongMode);
       setHistory(rec.state.history || []);
+      setFuture(rec.state.future || []);
       restoreGameSnapshot(normalized);
       setPausedState(false);
     },
@@ -419,6 +426,7 @@ export function QuizStage({
     state: {
       snapshot: currentSnapshot,
       history,
+      future,
     },
   };
 
@@ -436,31 +444,36 @@ export function QuizStage({
       const stateToSave: PersistedSessionState = {
         snapshot: snapshotToSave,
         history: payload.state.history,
+        future: payload.state.future,
       };
 
-      if (!isSignedIn) {
-        if (typeof window !== "undefined") {
-          try {
-            if (effectiveScreen === "results") {
-              localStorage.removeItem(localSessionKey(quiz.id));
-            } else {
-              const rec: LocalSessionRecord = {
-                starter: payload.starter,
-                scoringMode: payload.scoringMode,
-                wrongMode: payload.wrongMode,
-                state: stateToSave,
-                updatedAt: new Date().toISOString(),
-              };
-              localStorage.setItem(localSessionKey(quiz.id), JSON.stringify(rec));
-            }
-          } catch {
-            /* ignore storage errors */
+      // Always mirror active session locally so offline refreshes/reconnects never lose scores
+      if (typeof window !== "undefined") {
+        try {
+          if (effectiveScreen === "results") {
+            localStorage.removeItem(localSessionKey(quiz.id));
+          } else {
+            const rec: LocalSessionRecord = {
+              starter: payload.starter,
+              scoringMode: payload.scoringMode,
+              wrongMode: payload.wrongMode,
+              state: stateToSave,
+              updatedAt: new Date().toISOString(),
+            };
+            localStorage.setItem(localSessionKey(quiz.id), JSON.stringify(rec));
           }
+        } catch {
+          /* ignore storage errors */
         }
+      }
+
+      if (!isSignedIn || !payload.sessionId) return;
+
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        if (!opts?.keepalive) setSyncState("offline");
         return;
       }
 
-      if (!payload.sessionId) return;
       const status = effectiveScreen === "results" ? "completed" : "active";
       if (!opts?.keepalive) setSyncState("syncing");
       fetch(`/api/sessions/${payload.sessionId}`, {
@@ -477,7 +490,11 @@ export function QuizStage({
           if (!opts?.keepalive) setSyncState(res.ok ? "saved" : "error");
         })
         .catch(() => {
-          if (!opts?.keepalive) setSyncState("error");
+          if (!opts?.keepalive) {
+            setSyncState(
+              typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error",
+            );
+          }
         });
     },
     [isSignedIn, questions.length, quiz.id],
@@ -496,6 +513,7 @@ export function QuizStage({
     activeTeam,
     finaleTileValues,
     flushSessionSync,
+    future,
     history,
     isSignedIn,
     phase,
@@ -512,7 +530,7 @@ export function QuizStage({
     wrongChoices,
   ]);
 
-  // Flush with keepalive if user switches tab or closes browser
+  // Flush with keepalive on tab hide/close, and re-sync when connection comes back online
   useEffect(() => {
     if (typeof window === "undefined") return;
     const onHide = () => {
@@ -521,11 +539,17 @@ export function QuizStage({
       }
     };
     const onPageHide = () => flushSessionSync({ keepalive: true });
+    const onOnline = () => flushSessionSync();
+    const onOffline = () => setSyncState("offline");
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
     return () => {
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
     };
   }, [flushSessionSync]);
 
@@ -572,6 +596,7 @@ export function QuizStage({
     setTiles(freshTiles);
     setFinaleTileValues({});
     setHistory([]);
+    setFuture([]);
     setPausedState(false);
     resetTurn();
     setActiveSessionBanner(null);
@@ -611,7 +636,7 @@ export function QuizStage({
             blueTeamName: freshTeams.blue.name,
             redTeamName: freshTeams.red.name,
             activeTeam: firstTeam,
-            state: { snapshot: initialSnapshot, history: [] },
+            state: { snapshot: initialSnapshot, history: [], future: [] },
           }),
         });
         const data = (await res.json()) as { session?: QuizSessionData };
@@ -835,26 +860,44 @@ export function QuizStage({
     resetTurn();
   };
 
-  /**
-   * Go back to the previous question while keeping the running team scores intact.
-   * Pushes a snapshot onto history first so the host can also Undo right back.
-   */
-  const goToPreviousQuestion = () => {
-    if (questionIndex <= 0) return;
-    clearGameTimers();
-    pushGameSnapshot();
-    const prevTeam: TeamId = activeTeam === "blue" ? "red" : "blue";
-    setActiveTeam(prevTeam);
-    setQuestionIndex(questionIndex - 1);
-    resetTurn();
-  };
-
   const undo = () => {
     const snapshot = history.at(-1);
     if (!snapshot) return;
+    const current = captureGameSnapshot();
+    setFuture((items) => [...items.slice(-79), current]);
     restoreGameSnapshot(snapshot);
     setHistory((items) => items.slice(0, -1));
   };
+
+  const redo = () => {
+    const snapshot = future.at(-1);
+    if (!snapshot) return;
+    const current = captureGameSnapshot();
+    setHistory((items) => [...items.slice(-79), current]);
+    restoreGameSnapshot(snapshot);
+    setFuture((items) => items.slice(0, -1));
+  };
+
+  /* ── Generate QR code when the Remote Control modal is opened ── */
+  useEffect(() => {
+    if (!remoteModalOpen || !sessionId || typeof window === "undefined") return;
+    const url = `${window.location.origin}/sessions/${sessionId}/remote`;
+    let cancelled = false;
+    QRCode.toDataURL(url, {
+      width: 220,
+      margin: 2,
+      color: { dark: "#07111f", light: "#ffffff" },
+    })
+      .then((dataUrl) => {
+        if (!cancelled) setRemoteQrDataUrl(dataUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setRemoteQrDataUrl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [remoteModalOpen, sessionId]);
 
   /* ── Clean ref-backed keyboard listener ── */
   const keyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
@@ -887,6 +930,11 @@ export function QuizStage({
     if (k === "U" || k === "BACKSPACE") {
       e.preventDefault();
       undo();
+      return;
+    }
+    if (k === "R" || ((e.ctrlKey || e.metaKey) && k === "Y")) {
+      e.preventDefault();
+      redo();
       return;
     }
     if (phase === "answering") {
@@ -935,11 +983,11 @@ export function QuizStage({
       case "nextQuestion":
         nextQuestion();
         break;
-      case "prevQuestion":
-        goToPreviousQuestion();
-        break;
       case "undo":
         undo();
+        break;
+      case "redo":
+        redo();
         break;
     }
   };
@@ -955,6 +1003,7 @@ export function QuizStage({
           wrongMode,
           paused,
           historyCount: history.length,
+          futureCount: future.length,
           snapshot: currentSnapshot,
           currentQuestion: question
             ? {
@@ -1073,6 +1122,7 @@ export function QuizStage({
     activeTeam,
     celebratingTeam,
     finaleTileValues,
+    future.length,
     history.length,
     paused,
     phase,
@@ -1190,7 +1240,7 @@ export function QuizStage({
             <p className="mt-1 text-sm text-slate-400">
               Click or tap a team name below to change it.
             </p>
-            <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {(["blue", "red"] as const).map((id) => (
                 <input
                   key={id}
@@ -1453,18 +1503,26 @@ export function QuizStage({
                   className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold sm:inline-flex ${
                     syncState === "error"
                       ? "border-rose-300/30 bg-rose-300/10 text-rose-200"
-                      : syncState === "syncing"
-                        ? "border-amber-300/30 bg-amber-300/10 text-amber-200"
-                        : "border-emerald-300/25 bg-emerald-300/10 text-emerald-200"
+                      : syncState === "offline"
+                        ? "border-amber-300/35 bg-amber-300/10 text-amber-200"
+                        : syncState === "syncing"
+                          ? "border-amber-300/30 bg-amber-300/10 text-amber-200"
+                          : "border-emerald-300/25 bg-emerald-300/10 text-emerald-200"
                   }`}
-                  title="Your running score and progress are synced to your account so you can resume from any device."
+                  title="Your running score and progress are saved locally and synced to your account when online."
                 >
-                  <Cloud className="h-3.5 w-3.5" />
+                  {syncState === "offline" ? (
+                    <CloudOff className="h-3.5 w-3.5" />
+                  ) : (
+                    <Cloud className="h-3.5 w-3.5" />
+                  )}
                   {syncState === "error"
                     ? "Sync error"
-                    : syncState === "syncing"
-                      ? "Syncing…"
-                      : "Session saved"}
+                    : syncState === "offline"
+                      ? "Offline · saved locally"
+                      : syncState === "syncing"
+                        ? "Syncing…"
+                        : "Session saved"}
                 </span>
               )}
               {canEdit ? (
@@ -1611,22 +1669,21 @@ export function QuizStage({
             </span>
             <button
               type="button"
-              disabled={questionIndex <= 0}
-              onClick={goToPreviousQuestion}
-              title="Go back to the previous question while keeping the running scores."
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 px-3 py-2 font-bold transition hover:border-cyan-300/40 hover:bg-cyan-300/10 disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              Prev Q
-            </button>
-            <button
-              type="button"
               disabled={!history.length}
               onClick={undo}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 font-bold transition hover:border-amber-300/40 hover:bg-amber-300/10 disabled:cursor-not-allowed disabled:opacity-35"
             >
               <Undo2 className="h-4 w-4" />
               Undo <span className="text-xs text-slate-400">U / Backspace</span>
+            </button>
+            <button
+              type="button"
+              disabled={!future.length}
+              onClick={redo}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 font-bold transition hover:border-amber-300/40 hover:bg-amber-300/10 disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <Redo2 className="h-4 w-4" />
+              Redo <span className="text-xs text-slate-400">R</span>
             </button>
             <button
               type="button"
@@ -1740,17 +1797,28 @@ export function QuizStage({
                 </button>
               </div>
 
-              <div className="mt-4 rounded-2xl border border-white/10 bg-slate-950/55 p-4 text-sm text-slate-300">
-                <p className="font-bold text-white">
-                  {controllerCount > 0
-                    ? `${controllerCount} remote ${controllerCount === 1 ? "device is" : "devices are"} connected live.`
-                    : "No remote device connected yet."}
-                </p>
-                <p className="mt-2 leading-relaxed text-slate-400">
-                  Open QuizSpark on your phone or tablet (signed into the same account) and tap{" "}
-                  <strong className="text-cyan-200">Remote control</strong> on this active game in
-                  your Quiz Library — or open the link below directly:
-                </p>
+              <div className="mt-4 grid gap-4 rounded-2xl border border-white/10 bg-slate-950/55 p-5 sm:grid-cols-[auto_1fr] sm:items-center">
+                {remoteQrDataUrl && (
+                  <div className="mx-auto rounded-2xl bg-white p-3 shadow-lg">
+                    <img
+                      src={remoteQrDataUrl}
+                      alt="QR code to open QuizSpark Remote Control"
+                      className="h-44 w-44 block"
+                    />
+                  </div>
+                )}
+                <div className="text-sm text-slate-300">
+                  <p className="font-black text-white">
+                    {controllerCount > 0
+                      ? `${controllerCount} remote ${controllerCount === 1 ? "device is" : "devices are"} connected live.`
+                      : "Scan with your phone or iPad camera"}
+                  </p>
+                  <p className="mt-2 leading-relaxed text-slate-400">
+                    Scan this QR code on a phone or iPad signed into the same QuizSpark account (or
+                    tap <strong className="text-cyan-200">Remote</strong> on your active game in the
+                    Quiz Library) to control this presentation live.
+                  </p>
+                </div>
               </div>
 
               <div className="mt-4 flex flex-wrap items-center gap-2">

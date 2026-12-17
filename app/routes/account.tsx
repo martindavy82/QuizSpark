@@ -8,6 +8,7 @@ import { getAuth, type AuthEnv } from "../lib/auth.server";
 import { requireUser } from "../lib/guards.server";
 import { getDb, schema } from "../lib/db.server";
 import { signOut } from "../lib/auth.client";
+import { clearOfflineUserCache } from "../lib/offline.client";
 import { Action, Field, Header, Panel, Primary, Shell } from "../components/quizspark-ui";
 
 export function meta({}: Route.MetaArgs) {
@@ -186,6 +187,7 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
           <Action
             type="button"
             onClick={async () => {
+              await clearOfflineUserCache();
               await signOut();
               window.location.href = "/";
             }}

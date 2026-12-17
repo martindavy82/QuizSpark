@@ -108,6 +108,7 @@ export type GameSnapshot = {
 export type PersistedSessionState = {
   snapshot: GameSnapshot;
   history: GameSnapshot[];
+  future?: GameSnapshot[];
 };
 
 export type QuizSessionSummary = {

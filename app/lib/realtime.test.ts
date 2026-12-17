@@ -17,6 +17,7 @@ const sampleRoomState: LiveRoomState = {
   wrongMode: "keep",
   paused: false,
   historyCount: 2,
+  futureCount: 1,
   snapshot: {
     screen: "play",
     teams: {
@@ -56,9 +57,10 @@ describe("realtime protocol validation", () => {
     expect(isValidRemoteCommand({ action: "chooseTile", tileId: "t1" })).toBe(true);
     expect(isValidRemoteCommand({ action: "chooseTile", tileId: "" })).toBe(false);
     expect(isValidRemoteCommand({ action: "nextQuestion" })).toBe(true);
-    expect(isValidRemoteCommand({ action: "prevQuestion" })).toBe(true);
     expect(isValidRemoteCommand({ action: "undo" })).toBe(true);
+    expect(isValidRemoteCommand({ action: "redo" })).toBe(true);
     expect(isValidRemoteCommand({ action: "togglePause" })).toBe(true);
+    expect(isValidRemoteCommand({ action: "prevQuestion" })).toBe(false);
     expect(isValidRemoteCommand({ action: "deleteEverything" })).toBe(false);
   });
 

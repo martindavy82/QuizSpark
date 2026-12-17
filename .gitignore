@@ -4,6 +4,8 @@
 /.react-router/
 dist/
 *.tsbuildinfo
+src-tauri/target/
+src-tauri/gen/
 
 # ── Cloudflare / Wrangler ──
 .mf

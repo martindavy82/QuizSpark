@@ -1,0 +1,56 @@
+name: Build QuizSpark for Windows
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Download QuizSpark source
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Read app version
+        id: meta
+        shell: pwsh
+        run: |
+          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          echo "version=$($pkg.version)" >> $env:GITHUB_OUTPUT
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Build QuizSpark Windows application
+        run: npx tauri build
+
+      - name: Save Windows installers
+        uses: actions/upload-artifact@v7
+        with:
+          name: QuizSpark-Windows-${{ steps.meta.outputs.version }}
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error
+
+      - name: Save Windows application for testing
+        uses: actions/upload-artifact@v7
+        with:
+          name: QuizSpark-Windows-App-${{ steps.meta.outputs.version }}
+          path: src-tauri/target/release/app.exe
+          if-no-files-found: error

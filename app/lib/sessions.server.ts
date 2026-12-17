@@ -25,6 +25,7 @@ function parseStateJson(
       return {
         snapshot: parsed.snapshot,
         history: Array.isArray(parsed.history) ? parsed.history : [],
+        future: Array.isArray(parsed.future) ? parsed.future : [],
       };
     }
   } catch {
@@ -53,6 +54,7 @@ function parseStateJson(
       scoreBag: [1, 2, 3, 4, 5, 6],
     },
     history: [],
+    future: [],
   };
 }
 
@@ -230,10 +232,11 @@ export async function startQuizSession(
 
   const id = uid("sess");
   const snap = input.state.snapshot;
-  // Cap undo history to last 80 snapshots to keep D1 rows compact and snappy
+  // Cap undo/redo stacks to last 80 snapshots to keep D1 rows compact and snappy
   const trimmedState: PersistedSessionState = {
     snapshot: snap,
     history: input.state.history.slice(-80),
+    future: (input.state.future ?? []).slice(-80),
   };
 
   await db.insert(schema.quizSession).values({
@@ -290,6 +293,7 @@ export async function updateQuizSession(
   const trimmedState: PersistedSessionState = {
     snapshot: snap,
     history: patch.state.history.slice(-80),
+    future: (patch.state.future ?? []).slice(-80),
   };
   const nextStatus: QuizSessionStatus =
     patch.status ?? (snap.screen === "results" ? "completed" : "active");

@@ -40,6 +40,7 @@ export type LiveRoomState = {
   wrongMode: WrongMode;
   paused: boolean;
   historyCount: number;
+  futureCount: number;
   snapshot: GameSnapshot;
   currentQuestion: LiveQuestionSummary | null;
   updatedAt: string;
@@ -50,8 +51,8 @@ export type RemoteCommand =
   | { action: "checkAnswer" }
   | { action: "chooseTile"; tileId: string }
   | { action: "nextQuestion" }
-  | { action: "prevQuestion" }
   | { action: "undo" }
+  | { action: "redo" }
   | { action: "togglePause" };
 
 export type ClientToRoomMessage =
@@ -99,8 +100,8 @@ export function isValidRemoteCommand(raw: unknown): raw is RemoteCommand {
       return typeof c.tileId === "string" && c.tileId.length > 0 && c.tileId.length <= 32;
     case "checkAnswer":
     case "nextQuestion":
-    case "prevQuestion":
     case "undo":
+    case "redo":
     case "togglePause":
       return true;
     default:
