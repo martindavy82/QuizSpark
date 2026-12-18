@@ -30,6 +30,7 @@ import {
   DEFAULT_PARTY_CONFIG,
   normalizePartyConfig,
   PARTY_QUESTION_TIMER_PRESETS,
+  PARTY_SPEED_WINDOW_PRESETS,
   type PartyConfig,
   type PartyNameMode,
   type PartyScoringStyle,
@@ -1424,7 +1425,7 @@ export function QuizStage({
                       <Target className="h-5 w-5" /> Standard points
                     </span>
                     <span className="mt-2 block text-sm text-slate-400">
-                      Every correct answer scores 100 points — no speed pressure.
+                      Every correct answer scores 10 points — no speed pressure.
                     </span>
                   </button>
                   <button
@@ -1442,8 +1443,8 @@ export function QuizStage({
                       <Zap className="h-5 w-5" /> Speed-weighted points
                     </span>
                     <span className="mt-2 block text-sm text-slate-400">
-                      100 base points plus up to +100 bonus for faster answers (late right answers
-                      still earn 100 pts).
+                      10 base points plus up to 10 speed-bonus points for faster answers (late
+                      correct answers still earn 10 points).
                     </span>
                   </button>
                 </div>
@@ -1454,7 +1455,7 @@ export function QuizStage({
                       Speed bonus window; points use the time of each player's final answer:
                     </span>
                     <div className="flex items-center gap-2">
-                      {[15, 20, 30].map((sec) => (
+                      {PARTY_SPEED_WINDOW_PRESETS.map((sec) => (
                         <button
                           key={sec}
                           type="button"
@@ -1691,67 +1692,69 @@ export function QuizStage({
             </>
           )}
 
-          <div className="rounded-2xl border border-cyan-300/20 bg-slate-950/55 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <p className="text-lg font-black text-cyan-200">Sound controls</p>
-                <p className="mt-1 text-sm text-slate-400">
-                  Sound is optional, adjustable, and remembered for next time.
-                </p>
+          {playMode === "classic" && (
+            <div className="rounded-2xl border border-cyan-300/20 bg-slate-950/55 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p className="text-lg font-black text-cyan-200">Sound controls</p>
+                  <p className="mt-1 text-sm text-slate-400">
+                    Sound is optional, adjustable, and remembered for next time.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  onClick={() => updateSoundEnabled(!soundEnabled)}
+                  variant="outline"
+                  className={`min-w-44 font-black ${
+                    soundEnabled
+                      ? "border-emerald-300/40 bg-emerald-300/10 text-emerald-200"
+                      : "border-white/15 bg-white/5 text-slate-300"
+                  }`}
+                >
+                  {soundEnabled ? (
+                    <Volume2 className="mr-2 h-5 w-5" />
+                  ) : (
+                    <VolumeX className="mr-2 h-5 w-5" />
+                  )}
+                  {soundEnabled ? "Sound: On" : "Sound: Off"}
+                </Button>
               </div>
-              <Button
-                type="button"
-                onClick={() => updateSoundEnabled(!soundEnabled)}
-                variant="outline"
-                className={`min-w-44 font-black ${
-                  soundEnabled
-                    ? "border-emerald-300/40 bg-emerald-300/10 text-emerald-200"
-                    : "border-white/15 bg-white/5 text-slate-300"
-                }`}
-              >
-                {soundEnabled ? (
-                  <Volume2 className="mr-2 h-5 w-5" />
-                ) : (
-                  <VolumeX className="mr-2 h-5 w-5" />
-                )}
-                {soundEnabled ? "Sound: On" : "Sound: Off"}
-              </Button>
+              <div className="mt-5 grid items-center gap-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+                <label htmlFor="quiz-volume" className="font-black text-slate-200">
+                  Volume
+                </label>
+                <input
+                  id="quiz-volume"
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value={soundVolume}
+                  disabled={!soundEnabled}
+                  onChange={(e) => updateSoundVolume(Number(e.target.value))}
+                  className="w-full accent-cyan-300 disabled:opacity-35"
+                />
+                <span className="min-w-14 text-right font-black text-cyan-200">
+                  {Math.round(soundVolume * 100)}%
+                </span>
+              </div>
+              <div className="mt-4 flex justify-end">
+                <Button
+                  type="button"
+                  disabled={!soundEnabled || soundVolume === 0}
+                  onClick={() => {
+                    unlockAudio();
+                    playCorrectSound();
+                  }}
+                  variant="outline"
+                  className={`border-cyan-300/30 bg-cyan-300/10 font-black text-cyan-100 ${H}`}
+                >
+                  <Play className="mr-2 h-4 w-4" />
+                  Test sound
+                </Button>
+              </div>
             </div>
-            <div className="mt-5 grid items-center gap-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-              <label htmlFor="quiz-volume" className="font-black text-slate-200">
-                Volume
-              </label>
-              <input
-                id="quiz-volume"
-                type="range"
-                min="0"
-                max="1"
-                step="0.05"
-                value={soundVolume}
-                disabled={!soundEnabled}
-                onChange={(e) => updateSoundVolume(Number(e.target.value))}
-                className="w-full accent-cyan-300 disabled:opacity-35"
-              />
-              <span className="min-w-14 text-right font-black text-cyan-200">
-                {Math.round(soundVolume * 100)}%
-              </span>
-            </div>
-            <div className="mt-4 flex justify-end">
-              <Button
-                type="button"
-                disabled={!soundEnabled || soundVolume === 0}
-                onClick={() => {
-                  unlockAudio();
-                  playCorrectSound();
-                }}
-                variant="outline"
-                className={`border-cyan-300/30 bg-cyan-300/10 font-black text-cyan-100 ${H}`}
-              >
-                <Play className="mr-2 h-4 w-4" />
-                Test sound
-              </Button>
-            </div>
-          </div>
+          )}
 
           <Button
             type="button"

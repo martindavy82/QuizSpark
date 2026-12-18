@@ -89,6 +89,7 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
   const timerSecondsRemaining = usePartyTimeRemaining(
     partyState?.phase === "voting" ? partyState.config.questionTimerSeconds : null,
     partyState?.questionOpenedAt ?? null,
+    partyState?.pausedAt ?? null,
   );
 
   // Restore playerId and auto-rejoin if this browser was already in this room
@@ -346,6 +347,7 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
     if (
       !partyState ||
       partyState.phase !== "voting" ||
+      partyState.paused ||
       wsStatus !== "open" ||
       timerSecondsRemaining === 0
     ) {
@@ -371,8 +373,8 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
             <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-slate-300">
               <Zap className="h-3.5 w-3.5 text-amber-300" />
               {room.partyConfig.scoringStyle === "speed"
-                ? "Speed bonus enabled (100–200 pts per right answer)"
-                : "Standard points (100 pts per right answer)"}
+                ? "Speed bonus enabled (10–20 pts per correct answer)"
+                : "Standard points (10 pts per correct answer)"}
             </p>
           </div>
 
@@ -611,8 +613,12 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-900/70 px-4 py-2">
-              <span className="text-sm font-black text-slate-200">Choose your answer</span>
-              {timerSecondsRemaining !== null ? (
+              <span className="text-sm font-black text-slate-200">
+                {partyState.paused ? "Voting paused" : "Choose your answer"}
+              </span>
+              {partyState.paused ? (
+                <span className="text-xs font-bold text-amber-200">Wait for the host to resume</span>
+              ) : timerSecondsRemaining !== null ? (
                 <PartyTimerReadout remainingSeconds={timerSecondsRemaining} />
               ) : (
                 <span className="text-xs font-bold text-slate-400">
@@ -643,7 +649,9 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
                     key={idx}
                     type="button"
                     aria-pressed={isPicked}
-                    disabled={timerSecondsRemaining === 0 || wsStatus !== "open"}
+                    disabled={
+                      partyState.paused || timerSecondsRemaining === 0 || wsStatus !== "open"
+                    }
                     onClick={() => submitVote(idx)}
                     className={`flex min-h-[4.5rem] w-full cursor-pointer touch-manipulation items-center gap-3.5 rounded-2xl border-2 p-4 text-left transition active:scale-[0.98] disabled:cursor-default ${
                       isPicked

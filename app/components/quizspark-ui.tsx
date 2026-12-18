@@ -170,9 +170,6 @@ export function Shell({ children, wide }: { children: ReactNode; wide?: boolean 
       >
         <p className="font-bold text-slate-400">QuizSpark · Team Quiz Show App</p>
         <div className="flex flex-wrap items-center gap-4">
-          <Link to="/explore" className="transition hover:text-cyan-300">
-            Shared quizzes
-          </Link>
           <Link to="/privacy" className="transition hover:text-cyan-300">
             Privacy Policy
           </Link>

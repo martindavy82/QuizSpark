@@ -59,7 +59,7 @@ export function meta({}: Route.MetaArgs) {
     {
       name: "description",
       content:
-        "Create, share, and present lively two-team quiz shows for schools, churches, youth groups, clubs, and events.",
+        "Create and host interactive quiz shows with classic two-team play or Audience Party mode. Players can join from their phones, and hosts can present from the stage or a second device.",
     },
   ];
 }
@@ -180,12 +180,13 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           />
           <h1 className="mt-5 text-3xl font-black text-cyan-300 sm:text-4xl">QuizSpark</h1>
           <p className="mx-auto mt-3 max-w-2xl text-xl text-slate-300">
-            Create, share, and present lively two-team quiz shows with mystery tile scoring, a
-            decisive finale, and a reusable question bank — right in your browser.
+            Create and host interactive quiz shows — your way. Play classic two-team quizzes or run
+            an Audience Party, where players join from their phones. Present from the stage or
+            control the show from a second device.
           </p>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-400">
-            Sign in or create a free account to save your quizzes and question bank to the cloud,
-            resume live games from any device, and share quizzes with other hosts.
+            Create a free account to save quizzes and your question bank, resume games across
+            devices, and share quizzes with other hosts.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link to="/register">

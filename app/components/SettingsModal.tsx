@@ -20,6 +20,7 @@ type SettingsContextValue = {
   soundVolume: number;
   showWelcome: boolean;
   openSettings: () => void;
+  openSettingsWithoutAudio: () => void;
   updateSoundEnabled: (enabled: boolean) => void;
   updateSoundVolume: (volume: number) => void;
   updateShowWelcome: (show: boolean) => void;
@@ -53,6 +54,7 @@ export function SettingsProvider({
   );
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"settings" | "about">("settings");
+  const [showAudioSettings, setShowAudioSettings] = useState(true);
 
   useEffect(() => {
     if (initialSettings) {
@@ -110,6 +112,12 @@ export function SettingsProvider({
   );
 
   const openSettings = useCallback(() => {
+    setShowAudioSettings(true);
+    setTab("settings");
+    setOpen(true);
+  }, []);
+  const openSettingsWithoutAudio = useCallback(() => {
+    setShowAudioSettings(false);
     setTab("settings");
     setOpen(true);
   }, []);
@@ -121,6 +129,7 @@ export function SettingsProvider({
         soundVolume: soundVolumeState,
         showWelcome: showWelcomeState,
         openSettings,
+        openSettingsWithoutAudio,
         updateSoundEnabled,
         updateSoundVolume,
         updateShowWelcome,
@@ -182,67 +191,69 @@ export function SettingsProvider({
             <div className="min-h-96 p-6">
               {tab === "settings" ? (
                 <div className="space-y-6">
-                  <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                      <div>
-                        <h3 className="text-xl font-black text-cyan-200">Audio</h3>
-                        <p className="mt-1 text-sm text-slate-400">
-                          These are the same sound settings used in Game Setup.
-                        </p>
+                  {showAudioSettings && (
+                    <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                          <h3 className="text-xl font-black text-cyan-200">Audio</h3>
+                          <p className="mt-1 text-sm text-slate-400">
+                            These are the same sound settings used in Game Setup.
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          onClick={() => updateSoundEnabled(!soundEnabledState)}
+                          variant="outline"
+                          className={`min-w-44 font-black ${
+                            soundEnabledState
+                              ? "border-emerald-300/40 bg-emerald-300/10 text-emerald-200"
+                              : "border-white/15 bg-white/5 text-slate-300"
+                          }`}
+                        >
+                          {soundEnabledState ? (
+                            <Volume2 className="mr-2 h-5 w-5" />
+                          ) : (
+                            <VolumeX className="mr-2 h-5 w-5" />
+                          )}
+                          {soundEnabledState ? "Sound: On" : "Sound: Off"}
+                        </Button>
                       </div>
-                      <Button
-                        type="button"
-                        onClick={() => updateSoundEnabled(!soundEnabledState)}
-                        variant="outline"
-                        className={`min-w-44 font-black ${
-                          soundEnabledState
-                            ? "border-emerald-300/40 bg-emerald-300/10 text-emerald-200"
-                            : "border-white/15 bg-white/5 text-slate-300"
-                        }`}
-                      >
-                        {soundEnabledState ? (
-                          <Volume2 className="mr-2 h-5 w-5" />
-                        ) : (
-                          <VolumeX className="mr-2 h-5 w-5" />
-                        )}
-                        {soundEnabledState ? "Sound: On" : "Sound: Off"}
-                      </Button>
-                    </div>
-                    <div className="mt-5 grid items-center gap-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-                      <label htmlFor="settings-volume" className="font-black text-slate-200">
-                        Volume
-                      </label>
-                      <input
-                        id="settings-volume"
-                        type="range"
-                        min="0"
-                        max="1"
-                        step="0.05"
-                        value={soundVolumeState}
-                        disabled={!soundEnabledState}
-                        onChange={(e) => updateSoundVolume(Number(e.target.value))}
-                        className="w-full accent-cyan-300 disabled:opacity-35"
-                      />
-                      <span className="min-w-14 text-right font-black text-cyan-200">
-                        {Math.round(soundVolumeState * 100)}%
-                      </span>
-                    </div>
-                    <div className="mt-4 flex justify-end">
-                      <Button
-                        type="button"
-                        disabled={!soundEnabledState || soundVolumeState === 0}
-                        onClick={() => {
-                          unlockAudio();
-                          playCorrectSound();
-                        }}
-                        variant="outline"
-                        className={`border-cyan-300/30 bg-cyan-300/10 font-black text-cyan-100 ${H}`}
-                      >
-                        <Play className="mr-2 h-4 w-4" />
-                        Test sound
-                      </Button>
-                    </div>
-                  </section>
+                      <div className="mt-5 grid items-center gap-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+                        <label htmlFor="settings-volume" className="font-black text-slate-200">
+                          Volume
+                        </label>
+                        <input
+                          id="settings-volume"
+                          type="range"
+                          min="0"
+                          max="1"
+                          step="0.05"
+                          value={soundVolumeState}
+                          disabled={!soundEnabledState}
+                          onChange={(e) => updateSoundVolume(Number(e.target.value))}
+                          className="w-full accent-cyan-300 disabled:opacity-35"
+                        />
+                        <span className="min-w-14 text-right font-black text-cyan-200">
+                          {Math.round(soundVolumeState * 100)}%
+                        </span>
+                      </div>
+                      <div className="mt-4 flex justify-end">
+                        <Button
+                          type="button"
+                          disabled={!soundEnabledState || soundVolumeState === 0}
+                          onClick={() => {
+                            unlockAudio();
+                            playCorrectSound();
+                          }}
+                          variant="outline"
+                          className={`border-cyan-300/30 bg-cyan-300/10 font-black text-cyan-100 ${H}`}
+                        >
+                          <Play className="mr-2 h-4 w-4" />
+                          Test sound
+                        </Button>
+                      </div>
+                    </section>
+                  )}
 
                   <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
                     <h3 className="text-xl font-black text-cyan-200">Display</h3>

@@ -5,6 +5,7 @@ import { getPartyTimeRemainingSeconds } from "../lib/party";
 export function usePartyTimeRemaining(
   durationSeconds: number | null,
   questionOpenedAt: number | null,
+  pausedAt: number | null = null,
 ) {
   const [now, setNow] = useState<number | null>(null);
 
@@ -13,15 +14,23 @@ export function usePartyTimeRemaining(
       setNow(null);
       return;
     }
+    if (pausedAt !== null) {
+      setNow(pausedAt);
+      return;
+    }
 
     const update = () => setNow(Date.now());
     update();
     const intervalId = window.setInterval(update, 250);
     return () => window.clearInterval(intervalId);
-  }, [durationSeconds, questionOpenedAt]);
+  }, [durationSeconds, questionOpenedAt, pausedAt]);
 
   if (durationSeconds === null || questionOpenedAt === null) return null;
-  return getPartyTimeRemainingSeconds(durationSeconds, questionOpenedAt, now ?? Date.now());
+  return getPartyTimeRemainingSeconds(
+    durationSeconds,
+    questionOpenedAt,
+    pausedAt ?? now ?? Date.now(),
+  );
 }
 
 export function PartyTimerReadout({

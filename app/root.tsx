@@ -1,10 +1,21 @@
 import { env } from "cloudflare:workers";
 import { useEffect, useState } from "react";
-import { isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import {
+  isRouteErrorResponse,
+  Link,
+  Links,
+  Meta,
+  Outlet,
+  Scripts,
+  ScrollRestoration,
+  useFetcher,
+} from "react-router";
+import { eq } from "drizzle-orm";
 import { WifiOff } from "lucide-react";
 
 import type { Route } from "./+types/root";
 import type { AuthEnv } from "./lib/auth.server";
+import { getDb, schema } from "./lib/db.server";
 import { getAppUser } from "./lib/guards.server";
 import { getUserSettings } from "./lib/quizzes.server";
 import { turnstileConfig } from "./lib/turnstile.server";
@@ -22,10 +33,21 @@ export const links: Route.LinksFunction = () => [
 export async function loader({ request }: Route.LoaderArgs) {
   const user = await getAppUser(env as unknown as AuthEnv, request);
   const settings = user ? await getUserSettings(env.DB, user.id) : null;
+  const [notice] = user
+    ? await getDb(env.DB)
+        .select({
+          message: schema.adminNotice.message,
+          acknowledgedAt: schema.adminNotice.acknowledgedAt,
+        })
+        .from(schema.adminNotice)
+        .where(eq(schema.adminNotice.userId, user.id))
+        .limit(1)
+    : [];
   const { siteKey } = turnstileConfig(env as unknown as Record<string, string | undefined>);
   return {
     user,
     settings,
+    adminNotice: notice && !notice.acknowledgedAt ? { message: notice.message } : null,
     turnstileSiteKey: siteKey,
   };
 }
@@ -51,6 +73,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App({ loaderData }: Route.ComponentProps) {
   const [offline, setOffline] = useState(false);
+  const noticeFetcher = useFetcher();
 
   useEffect(() => {
     registerServiceWorker();
@@ -70,11 +93,32 @@ export default function App({ loaderData }: Route.ComponentProps) {
       initialSettings={loaderData.settings}
       isSignedIn={Boolean(loaderData.user)}
     >
+      {loaderData.adminNotice && (
+        <aside
+          role="alert"
+          className="mx-auto mt-3 flex w-[calc(100%-2rem)] max-w-7xl flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-300/40 bg-amber-300/10 p-4 text-amber-100"
+        >
+          <div>
+            <p className="font-black">Important message from QuizSpark</p>
+            <p className="mt-1 whitespace-pre-wrap text-sm">{loaderData.adminNotice.message}</p>
+          </div>
+          <noticeFetcher.Form method="post" action="/account">
+            <input type="hidden" name="intent" value="ack-admin-notice" />
+            <button
+              type="submit"
+              disabled={noticeFetcher.state !== "idle"}
+              className="rounded-lg border border-amber-200/40 px-4 py-2 text-sm font-black transition hover:bg-amber-200/20 disabled:opacity-50"
+            >
+              I’ve read this
+            </button>
+          </noticeFetcher.Form>
+        </aside>
+      )}
       {offline && (
         <div className="sticky top-0 z-[80] flex items-center justify-center gap-2 border-b border-amber-300/35 bg-amber-400/15 px-4 py-2 text-center text-xs font-black text-amber-200 backdrop-blur">
           <WifiOff className="h-3.5 w-3.5 shrink-0" />
-          You're offline — cached quizzes remain playable and scores are saved locally until you
-          reconnect.
+          You're offline — cached Classic quiz pages may still open; Audience Party and cloud
+          syncing require internet.
         </div>
       )}
       <Outlet />

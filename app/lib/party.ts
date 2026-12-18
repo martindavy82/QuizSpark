@@ -12,13 +12,14 @@ export type PartyPhase = "lobby" | "voting" | "revealed" | "leaderboard" | "resu
 export type PartyConfig = {
   scoringStyle: PartyScoringStyle;
   nameMode: PartyNameMode;
-  /** Seconds over which the 0..100 speed bonus decays when scoringStyle === "speed". */
+  /** Seconds over which the 0..10 speed bonus decays when scoringStyle === "speed". */
   speedWindowSeconds: number;
   /** Seconds players have to answer, or null to leave voting open until the host closes it. */
   questionTimerSeconds: number | null;
 };
 
 export const PARTY_QUESTION_TIMER_PRESETS = [10, 15, 20, 30, 45, 60] as const;
+export const PARTY_SPEED_WINDOW_PRESETS = [5, 10, 15, 20, 25] as const;
 
 export const DEFAULT_PARTY_CONFIG: PartyConfig = {
   scoringStyle: "speed",
@@ -36,6 +37,13 @@ export type PartyPlayerSummary = {
   connected: boolean;
   joinedAt: number;
 };
+
+export type PartyRoundResult = {
+  points: number;
+  correct: boolean;
+};
+
+export type PartyRoundHistory = Record<string, Record<string, PartyRoundResult>>;
 
 export type PartyLeaderboardEntry = {
   playerId: string;
@@ -81,6 +89,9 @@ export type PartyRoomState = {
   phase: PartyPhase;
   questionIndex: number;
   questionOpenedAt: number | null;
+  paused: boolean;
+  pausedAt: number | null;
+  canGoBack: boolean;
   roomLocked: boolean;
   playerCount: number;
   connectedPlayerCount: number;
@@ -326,10 +337,9 @@ export function normalizePartyConfig(raw: unknown): PartyConfig {
   const scoringStyle: PartyScoringStyle = x.scoringStyle === "flat" ? "flat" : "speed";
   const nameMode: PartyNameMode = x.nameMode === "custom" ? "custom" : "auto";
   const rawWindow = Number(x.speedWindowSeconds);
-  const speedWindowSeconds =
-    Number.isFinite(rawWindow) && rawWindow >= 5 && rawWindow <= 120
-      ? Math.round(rawWindow)
-      : DEFAULT_PARTY_CONFIG.speedWindowSeconds;
+  const speedWindowSeconds = PARTY_SPEED_WINDOW_PRESETS.find(
+    (seconds) => seconds === rawWindow,
+  ) ?? DEFAULT_PARTY_CONFIG.speedWindowSeconds;
   const questionTimerSeconds =
     PARTY_QUESTION_TIMER_PRESETS.find(
       (seconds) => seconds === Number(x.questionTimerSeconds),
@@ -349,9 +359,9 @@ export function getPartyTimeRemainingSeconds(
 /**
  * Calculates points awarded for a single question answer in Audience Party mode:
  * - Wrong answer: 0 points
- * - Flat scoring: 100 points per correct answer
- * - Speed-weighted scoring: 100 base points + up to 100 bonus points decaying linearly
- *   across `speedWindowSeconds` (clamped to 100..200 so late correct answers always get 100).
+ * - Flat scoring: 10 points per correct answer
+ * - Speed-weighted scoring: 10 base points + up to 10 bonus points decaying linearly
+ *   across the configured speed window (with a 5-second minimum).
  */
 export function calculatePartyPoints(params: {
   correct: boolean;
@@ -360,12 +370,44 @@ export function calculatePartyPoints(params: {
   speedWindowSeconds: number;
 }): number {
   if (!params.correct) return 0;
-  if (params.scoringStyle === "flat") return 100;
+  if (params.scoringStyle === "flat") return 10;
 
   const windowMs = Math.max(5000, params.speedWindowSeconds * 1000);
   const clampedElapsed = Math.max(0, params.elapsedMs);
   const ratio = Math.max(0, Math.min(1, 1 - clampedElapsed / windowMs));
-  return 100 + Math.round(100 * ratio);
+  return 10 + Math.round(10 * ratio);
+}
+
+export function recalculatePartyPlayerStats<
+  T extends Pick<PartyPlayerSummary, "id" | "score" | "streak" | "correctCount">,
+>(
+  players: readonly T[],
+  history: PartyRoundHistory,
+  completedQuestionCount: number,
+): T[] {
+  return players.map((player) => {
+    let score = 0;
+    let correctCount = 0;
+    let streak = 0;
+
+    for (let questionIndex = 0; questionIndex < completedQuestionCount; questionIndex++) {
+      const result = history[String(questionIndex)]?.[player.id];
+      if (!result) {
+        streak = 0;
+        continue;
+      }
+
+      score += result.points;
+      if (result.correct) {
+        correctCount++;
+        streak++;
+      } else {
+        streak = 0;
+      }
+    }
+
+    return { ...player, score, correctCount, streak };
+  });
 }
 
 /**

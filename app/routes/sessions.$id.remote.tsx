@@ -116,6 +116,7 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
   const timerSecondsRemaining = usePartyTimeRemaining(
     partyState?.phase === "voting" ? partyState.config.questionTimerSeconds : null,
     partyState?.questionOpenedAt ?? null,
+    partyState?.pausedAt ?? null,
   );
 
   const wsRef = useRef<WebSocket | null>(null);
@@ -358,6 +359,11 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
                         <PartyTimerReadout remainingSeconds={timerSecondsRemaining} />
                       </div>
                     )}
+                    {ps.phase === "voting" && ps.paused && (
+                      <p className="mt-3 rounded-xl border border-amber-300/35 bg-amber-300/10 px-3.5 py-2.5 text-sm font-bold text-amber-100">
+                        Voting is paused. Players cannot change answers until you resume.
+                      </p>
+                    )}
                     {showHostSpoiler && q.explanation && (
                       <p className="mt-3 rounded-xl border border-emerald-300/20 bg-emerald-300/5 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100 md:text-sm">
                         <span className="font-black uppercase tracking-wider text-emerald-300">
@@ -410,16 +416,52 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
                 )}
 
                 {ps.phase === "voting" ? (
-                  <Button
-                    type="button"
-                    disabled={wsStatus !== "open"}
-                    onClick={() => sendPartyCommand({ action: "closeVoting" })}
-                    className={`h-14 w-full touch-manipulation bg-cyan-300 text-lg font-black text-slate-950 md:h-16 md:text-xl ${H}`}
-                  >
-                    Close voting &amp; reveal
-                  </Button>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={wsStatus !== "open" || !ps.canGoBack}
+                      onClick={() => sendPartyCommand({ action: "previousQuestion" })}
+                      className={`h-14 touch-manipulation border-white/20 font-black text-white ${H}`}
+                    >
+                      <ArrowLeft className="mr-2 h-4 w-4" />
+                      Back
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={wsStatus !== "open"}
+                      onClick={() => sendPartyCommand({ action: "togglePause" })}
+                      className={`h-14 touch-manipulation border-white/20 font-black text-white ${H}`}
+                    >
+                      {ps.paused ? (
+                        <Play className="mr-2 h-4 w-4" />
+                      ) : (
+                        <Pause className="mr-2 h-4 w-4" />
+                      )}
+                      {ps.paused ? "Resume" : "Pause"}
+                    </Button>
+                    <Button
+                      type="button"
+                      disabled={wsStatus !== "open" || ps.paused}
+                      onClick={() => sendPartyCommand({ action: "closeVoting" })}
+                      className={`h-14 touch-manipulation bg-cyan-300 text-lg font-black text-slate-950 md:h-16 md:text-xl ${H}`}
+                    >
+                      Close voting &amp; reveal
+                    </Button>
+                  </div>
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={wsStatus !== "open" || !ps.canGoBack}
+                      onClick={() => sendPartyCommand({ action: "previousQuestion" })}
+                      className={`h-14 touch-manipulation border-white/20 font-black text-white ${H}`}
+                    >
+                      <ArrowLeft className="mr-2 h-4 w-4" />
+                      Back
+                    </Button>
                     {!isFinal && (
                       <Button
                         type="button"
@@ -474,14 +516,26 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
                   ))}
                 </div>
 
-                <Button
-                  type="button"
-                  disabled={wsStatus !== "open"}
-                  onClick={() => sendPartyCommand({ action: "nextQuestion" })}
-                  className={`h-14 w-full touch-manipulation bg-amber-300 text-lg font-black text-slate-950 ${H}`}
-                >
-                  {isFinal ? "Show Final Podium" : "Next Question"}
-                </Button>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={wsStatus !== "open" || !ps.canGoBack}
+                    onClick={() => sendPartyCommand({ action: "previousQuestion" })}
+                    className={`h-14 touch-manipulation border-white/20 font-black text-white ${H}`}
+                  >
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={wsStatus !== "open"}
+                    onClick={() => sendPartyCommand({ action: "nextQuestion" })}
+                    className={`h-14 touch-manipulation bg-amber-300 text-lg font-black text-slate-950 ${H}`}
+                  >
+                    {isFinal ? "Show Final Podium" : "Next Question"}
+                  </Button>
+                </div>
               </section>
             ) : (
               <section className="space-y-4 rounded-3xl border border-amber-300/40 bg-slate-900/90 p-6 text-center">
@@ -489,7 +543,17 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
                 <h1 className="text-3xl font-black text-amber-100">
                   {ps.leaderboard[0] ? `${ps.leaderboard[0].name} wins!` : "Quiz complete!"}
                 </h1>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={wsStatus !== "open" || !ps.canGoBack}
+                    onClick={() => sendPartyCommand({ action: "previousQuestion" })}
+                    className={`h-12 border-white/20 font-black text-white ${H}`}
+                  >
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back
+                  </Button>
                   <Button
                     type="button"
                     onClick={() => sendPartyCommand({ action: "restartParty" })}

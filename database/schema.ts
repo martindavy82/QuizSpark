@@ -155,6 +155,25 @@ export const userSettings = sqliteTable("user_settings", {
   updatedAt: text("updated_at").notNull(),
 });
 
+export const userActivity = sqliteTable("user_activity", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  lastSignInAt: text("last_sign_in_at").notNull(),
+});
+
+export const adminNotice = sqliteTable("admin_notice", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  message: text("message").notNull(),
+  createdAt: text("created_at").notNull(),
+  acknowledgedAt: text("acknowledged_at"),
+  createdByUserId: text("created_by_user_id").references(() => user.id, {
+    onDelete: "set null",
+  }),
+});
+
 /**
  * Persistent live quiz run session (D1).
  * Tracks running scores, mystery tiles, current question, and full undo history
