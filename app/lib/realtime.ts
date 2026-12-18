@@ -73,7 +73,9 @@ export type PartyCommand =
   | { action: "startQuiz" }
   | { action: "closeVoting" }
   | { action: "showLeaderboard" }
+  | { action: "previousQuestion" }
   | { action: "nextQuestion" }
+  | { action: "togglePause" }
   | { action: "finishQuiz" }
   | { action: "restartParty" }
   | { action: "toggleLock" }
@@ -148,7 +150,9 @@ export function isValidPartyCommand(raw: unknown): raw is PartyCommand {
     case "startQuiz":
     case "closeVoting":
     case "showLeaderboard":
+    case "previousQuestion":
     case "nextQuestion":
+    case "togglePause":
     case "finishQuiz":
     case "restartParty":
     case "toggleLock":

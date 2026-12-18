@@ -45,6 +45,14 @@ export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "update-profile");
 
+  if (intent === "ack-admin-notice") {
+    await getDb(env.DB)
+      .update(schema.adminNotice)
+      .set({ acknowledgedAt: new Date().toISOString() })
+      .where(eq(schema.adminNotice.userId, user.id));
+    return { section: "profile" as const, ok: true as const, message: "Message acknowledged." };
+  }
+
   if (intent === "update-profile") {
     const name = String(form.get("name") ?? "").trim();
     if (name.length < 2) {

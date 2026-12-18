@@ -9,6 +9,7 @@ import {
   Crown,
   Flame,
   Lock,
+  Pause,
   Play,
   QrCode,
   RotateCcw,
@@ -23,7 +24,7 @@ import {
   Zap,
 } from "lucide-react";
 
-import type { PartyConfig, PartyPhase, PartyRoomState } from "../lib/party";
+import type { PartyConfig, PartyRoomState } from "../lib/party";
 import type { Quiz } from "../lib/quiz";
 import type {
   ClientToRoomMessage,
@@ -31,7 +32,6 @@ import type {
   PartyInitPayload,
   RoomToClientMessage,
 } from "../lib/realtime";
-import { playCorrectSound, playScoringSound, unlockAudio } from "../lib/sound.client";
 import {
   Action,
   Button,
@@ -77,7 +77,7 @@ export function PartyStageView({
   onReturnToSetup: () => void;
   onSyncSessionProgress: (questionIndex: number, completed: boolean) => void;
 }) {
-  const { openSettings } = useQuizSettings();
+  const { openSettingsWithoutAudio } = useQuizSettings();
 
   const [partyState, setPartyState] = useState<PartyRoomState | null>(null);
   const [wsStatus, setWsStatus] = useState<"connecting" | "open" | "reconnecting">("connecting");
@@ -92,10 +92,10 @@ export function PartyStageView({
   const remainingSeconds = usePartyTimeRemaining(
     partyState?.phase === "voting" ? partyState.config.questionTimerSeconds : null,
     partyState?.questionOpenedAt ?? null,
+    partyState?.pausedAt ?? null,
   );
 
   const wsRef = useRef<WebSocket | null>(null);
-  const prevPhaseRef = useRef<PartyPhase | null>(null);
   const onSyncRef = useRef(onSyncSessionProgress);
   onSyncRef.current = onSyncSessionProgress;
 
@@ -247,18 +247,9 @@ export function PartyStageView({
     };
   }, [joinCode, partyConfig, quiz, sessionId]);
 
-  // Trigger audio cues & D1 session progress sync on phase transitions
+  // Keep the durable session progress in sync as the party advances.
   useEffect(() => {
     if (!partyState) return;
-    const prev = prevPhaseRef.current;
-    if (prev !== partyState.phase) {
-      if (partyState.phase === "revealed") {
-        playCorrectSound();
-      } else if (partyState.phase === "leaderboard" || partyState.phase === "results") {
-        playScoringSound();
-      }
-      prevPhaseRef.current = partyState.phase;
-    }
     if (partyState.phase !== "lobby") {
       onSyncRef.current(partyState.questionIndex, partyState.phase === "results");
     }
@@ -272,15 +263,16 @@ export function PartyStageView({
     }
     const openedAt = partyState.questionOpenedAt;
     const update = () => {
-      setElapsedSeconds(Math.max(0, Math.floor((Date.now() - openedAt) / 1000)));
+      const currentTime = partyState.pausedAt ?? Date.now();
+      setElapsedSeconds(Math.max(0, Math.floor((currentTime - openedAt) / 1000)));
     };
     update();
+    if (partyState.pausedAt !== null) return;
     const id = setInterval(update, 500);
     return () => clearInterval(id);
-  }, [partyState?.phase, partyState?.questionOpenedAt]);
+  }, [partyState?.phase, partyState?.questionOpenedAt, partyState?.pausedAt]);
 
   const sendCommand = (command: PartyCommand) => {
-    unlockAudio();
     const ws = wsRef.current;
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
     ws.send(JSON.stringify({ type: "party:command", command } satisfies ClientToRoomMessage));
@@ -295,8 +287,17 @@ export function PartyStageView({
     if (e.key === "Enter" && partyState) {
       e.preventDefault();
       if (partyState.phase === "lobby") sendCommand({ action: "startQuiz" });
-      else if (partyState.phase === "voting") sendCommand({ action: "closeVoting" });
-      else if (partyState.phase === "revealed") sendCommand({ action: "showLeaderboard" });
+      else if (partyState.phase === "voting" && !partyState.paused) {
+        sendCommand({ action: "closeVoting" });
+      }
+      else if (partyState.phase === "revealed") {
+        sendCommand({
+          action:
+            partyState.questionIndex >= partyState.totalQuestions - 1
+              ? "finishQuiz"
+              : "nextQuestion",
+        });
+      }
       else if (partyState.phase === "leaderboard") sendCommand({ action: "nextQuestion" });
     }
   };
@@ -328,6 +329,7 @@ export function PartyStageView({
   const isFinalQuestion = qIndex >= totalQ - 1;
   const players = partyState?.players ?? [];
   const leaderboard = partyState?.leaderboard ?? [];
+  const canGoBack = partyState?.canGoBack ?? false;
   const voteCounts = partyState?.voteCounts ?? [0, 0, 0, 0];
   const totalVotes = voteCounts[0] + voteCounts[1] + voteCounts[2] + voteCounts[3];
   const activePlayerBase = Math.max(
@@ -427,7 +429,7 @@ export function PartyStageView({
             </span>
 
             <FullscreenToggle />
-            <SettingsCogButton onClick={openSettings} />
+            <SettingsCogButton onClick={openSettingsWithoutAudio} />
           </div>
         </div>
       </header>
@@ -487,8 +489,8 @@ export function PartyStageView({
                   <span className="text-slate-400">Scoring:</span>
                   <span className="font-black text-white">
                     {partyConfig.scoringStyle === "speed"
-                      ? `Speed bonus (100–200 pts, ${partyConfig.speedWindowSeconds}s)`
-                      : "Standard (100 pts)"}
+                      ? `Speed bonus (10–20 pts, ${partyConfig.speedWindowSeconds}s)`
+                      : "Standard (10 pts)"}
                   </span>
                 </p>
                 <p className="flex items-center justify-between">
@@ -721,32 +723,66 @@ export function PartyStageView({
               {phase === "voting" ? (
                 <>
                   <p className="text-sm font-bold text-slate-400">
-                    {partyConfig.scoringStyle === "speed" ? (
+                    {partyState?.paused ? (
+                      "Voting is paused. Players cannot change answers until you resume."
+                    ) : partyConfig.scoringStyle === "speed" ? (
                       <span className="inline-flex items-center gap-1.5">
                         <Zap className="h-4 w-4 text-amber-300" />
                         Speed bonus active ({partyConfig.speedWindowSeconds}s window) · Close
                         voting whenever you’re ready.
                       </span>
                     ) : (
-                      "Standard scoring (100 pts) · Close voting whenever you’re ready."
+                      "Standard scoring (10 pts) · Close voting whenever you’re ready."
                     )}
                   </p>
-                  <Button
-                    type="button"
-                    disabled={wsStatus !== "open"}
-                    onClick={() => sendCommand({ action: "closeVoting" })}
-                    className={`h-14 bg-cyan-300 px-8 text-xl font-black text-slate-950 ${H}`}
-                  >
-                    Close voting & reveal
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={wsStatus !== "open" || !canGoBack}
+                      onClick={() => sendCommand({ action: "previousQuestion" })}
+                      className={`h-12 border-white/20 px-5 font-black text-white ${H}`}
+                    >
+                      <ArrowLeft className="mr-2 h-4 w-4" />
+                      Back
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={wsStatus !== "open"}
+                      onClick={() => sendCommand({ action: "togglePause" })}
+                      className={`h-12 border-white/20 px-5 font-black text-white ${H}`}
+                    >
+                      {partyState?.paused ? (
+                        <Play className="mr-2 h-4 w-4" />
+                      ) : (
+                        <Pause className="mr-2 h-4 w-4" />
+                      )}
+                      {partyState?.paused ? "Resume" : "Pause"}
+                    </Button>
+                    <Button
+                      type="button"
+                      disabled={wsStatus !== "open" || partyState?.paused}
+                      onClick={() => sendCommand({ action: "closeVoting" })}
+                      className={`h-14 bg-cyan-300 px-8 text-xl font-black text-slate-950 ${H}`}
+                    >
+                      Close voting & reveal
+                    </Button>
+                  </div>
                 </>
               ) : (
                 <>
-                  <div className="text-sm font-bold text-slate-400">
-                    Press <kbd className="rounded bg-white/10 px-2 py-0.5 text-white">Enter</kbd> to
-                    advance.
-                  </div>
                   <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={wsStatus !== "open" || !canGoBack}
+                      onClick={() => sendCommand({ action: "previousQuestion" })}
+                      className={`h-14 border-white/20 px-5 font-black text-white ${H}`}
+                    >
+                      <ArrowLeft className="mr-2 h-4 w-4" />
+                      Back
+                    </Button>
                     {!isFinalQuestion && (
                       <Button
                         type="button"
@@ -767,7 +803,9 @@ export function PartyStageView({
                       }
                       className={`h-14 bg-amber-300 px-8 text-xl font-black text-slate-950 ${H}`}
                     >
-                      {isFinalQuestion ? "Show Final Podium" : "Next Question"}
+                      {isFinalQuestion
+                        ? "Show Final Podium or press Enter"
+                        : "Next Question or press Enter"}
                     </Button>
                   </div>
                 </>
@@ -789,14 +827,28 @@ export function PartyStageView({
                   <h1 className="text-3xl font-black text-white sm:text-4xl">Leaderboard</h1>
                 </div>
               </div>
-              <Button
-                type="button"
-                disabled={wsStatus !== "open"}
-                onClick={() => sendCommand({ action: "nextQuestion" })}
-                className={`h-14 bg-amber-300 px-8 text-xl font-black text-slate-950 ${H}`}
-              >
-                {isFinalQuestion ? "Show Final Podium" : "Next Question"}
-              </Button>
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={wsStatus !== "open" || !canGoBack}
+                  onClick={() => sendCommand({ action: "previousQuestion" })}
+                  className={`h-14 border-white/20 px-5 font-black text-white ${H}`}
+                >
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Back
+                </Button>
+                <Button
+                  type="button"
+                  disabled={wsStatus !== "open"}
+                  onClick={() => sendCommand({ action: "nextQuestion" })}
+                  className={`h-14 bg-amber-300 px-8 text-xl font-black text-slate-950 ${H}`}
+                >
+                  {isFinalQuestion
+                    ? "Show Final Podium"
+                    : "Next Question or press Enter"}
+                </Button>
+              </div>
             </div>
 
             {leaderboard.length === 0 ? (
@@ -947,6 +999,16 @@ export function PartyStageView({
             )}
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={wsStatus !== "open" || !canGoBack}
+                onClick={() => sendCommand({ action: "previousQuestion" })}
+                className={`h-13 border-white/20 px-6 text-base font-black text-white ${H}`}
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back
+              </Button>
               <Button
                 type="button"
                 onClick={() => sendCommand({ action: "restartParty" })}

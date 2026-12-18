@@ -109,6 +109,20 @@ function createAuthInstance(env: AuthEnv) {
           },
         },
       },
+      session: {
+        create: {
+          after: async (createdSession: { userId: string }) => {
+            const lastSignInAt = new Date().toISOString();
+            await db
+              .insert(schema.userActivity)
+              .values({ userId: createdSession.userId, lastSignInAt })
+              .onConflictDoUpdate({
+                target: schema.userActivity.userId,
+                set: { lastSignInAt },
+              });
+          },
+        },
+      },
     },
   });
 }
