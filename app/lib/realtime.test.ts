@@ -101,6 +101,8 @@ describe("realtime protocol validation", () => {
     expect(isValidPartyCommand({ action: "startQuiz" })).toBe(true);
     expect(isValidPartyCommand({ action: "closeVoting" })).toBe(true);
     expect(isValidPartyCommand({ action: "showLeaderboard" })).toBe(true);
+    expect(isValidPartyCommand({ action: "undo" })).toBe(true);
+    expect(isValidPartyCommand({ action: "redo" })).toBe(true);
     expect(isValidPartyCommand({ action: "previousQuestion" })).toBe(true);
     expect(isValidPartyCommand({ action: "togglePause" })).toBe(true);
     expect(isValidPartyCommand({ action: "kickPlayer", playerId: "p-123" })).toBe(true);

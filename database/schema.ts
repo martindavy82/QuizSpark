@@ -174,6 +174,21 @@ export const adminNotice = sqliteTable("admin_notice", {
   }),
 });
 
+export const aiGenerationQuota = sqliteTable("ai_generation_quota", {
+  day: text("day").primaryKey(),
+  requestCount: integer("request_count").notNull().default(0),
+  questionCount: integer("question_count").notNull().default(0),
+});
+
+export const siteSettings = sqliteTable("site_settings", {
+  id: text("id").primaryKey(),
+  aiQuizEnabled: integer("ai_quiz_enabled", { mode: "boolean" }).notNull().default(false),
+  updatedAt: text("updated_at").notNull(),
+  updatedByUserId: text("updated_by_user_id").references(() => user.id, {
+    onDelete: "set null",
+  }),
+});
+
 /**
  * Persistent live quiz run session (D1).
  * Tracks running scores, mystery tiles, current question, and full undo history

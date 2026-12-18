@@ -23,6 +23,7 @@ import {
 import type { Route } from "./+types/home";
 import type { AuthEnv } from "../lib/auth.server";
 import { getAppUser } from "../lib/guards.server";
+import { getAiQuizEnabled } from "../lib/site-settings.server";
 import { listPublicQuizzes, listUserQuizzes } from "../lib/quizzes.server";
 import { listActiveUserSessions } from "../lib/sessions.server";
 import {
@@ -33,6 +34,10 @@ import {
   type Quiz,
   type QuizSessionSummary,
 } from "../lib/quiz";
+import {
+  AI_QUIZ_DAILY_QUESTION_LIMIT,
+  AI_QUIZ_DAILY_REQUEST_LIMIT,
+} from "../lib/ai-quiz";
 import { downloadJsonFile } from "../lib/sound.client";
 import { warmOfflineQuizzes } from "../lib/offline.client";
 import {
@@ -67,12 +72,14 @@ export function meta({}: Route.MetaArgs) {
 export async function loader({ request }: Route.LoaderArgs) {
   const user = await getAppUser(env as unknown as AuthEnv, request);
   if (user) {
-    const [library, activeSessions] = await Promise.all([
+    const [library, activeSessions, aiEnabled] = await Promise.all([
       listUserQuizzes(env.DB, user.id),
       listActiveUserSessions(env.DB, user.id),
+      getAiQuizEnabled(env.DB),
     ]);
     return {
       user,
+      aiEnabled,
       library,
       activeSessions,
       featuredPublic: [] as Awaited<ReturnType<typeof listPublicQuizzes>>,
@@ -81,6 +88,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const featuredPublic = (await listPublicQuizzes(env.DB)).slice(0, 6);
   return {
     user: null,
+    aiEnabled: false,
     library: [] as Quiz[],
     activeSessions: [] as QuizSessionSummary[],
     featuredPublic,
@@ -103,6 +111,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const [lastDeleted, setLastDeleted] = useState<Quiz | null>(null);
   const [shareTarget, setShareTarget] = useState<Quiz | null>(null);
   const [busy, setBusy] = useState(false);
+  const [aiDialogOpen, setAiDialogOpen] = useState(false);
+  const [aiTopic, setAiTopic] = useState("");
+  const [aiAudience, setAiAudience] = useState("");
+  const [aiDifficulty, setAiDifficulty] = useState<"easy" | "mixed" | "challenging">("mixed");
+  const [aiQuestionCount, setAiQuestionCount] = useState(5);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const importRef = useRef<HTMLInputElement>(null);
   const restoreRef = useRef<HTMLInputElement>(null);
@@ -292,6 +306,34 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       }
     } catch {
       setNotice({ ok: false, text: "Network error creating quiz." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleGenerateAiQuiz() {
+    setBusy(true);
+    setAiError(null);
+    try {
+      const res = await fetch("/api/ai-quiz", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: aiTopic,
+          audience: aiAudience,
+          difficulty: aiDifficulty,
+          questionCount: aiQuestionCount,
+        }),
+      });
+      const data = (await res.json()) as { quiz?: Quiz; error?: string };
+      if (res.ok && data.quiz) {
+        setAiDialogOpen(false);
+        navigate(`/quizzes/${data.quiz.id}/edit`);
+      } else {
+        setAiError(data.error || "Could not create an AI quiz draft.");
+      }
+    } catch {
+      setAiError("Network error creating the AI quiz draft.");
     } finally {
       setBusy(false);
     }
@@ -562,14 +604,18 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </section>
       )}
 
-      <div className="mt-7 grid gap-3 md:grid-cols-[1fr_210px_auto_auto]">
+      <div className="mt-7 flex flex-wrap items-center gap-3">
         <input
-          className="editbox"
+          className="editbox min-w-[220px] flex-1"
           placeholder="Search quizzes…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select className="editbox" value={sort} onChange={(e) => setSort(e.target.value)}>
+        <select
+          className="editbox w-full sm:w-[210px]"
+          value={sort}
+          onChange={(e) => setSort(e.target.value)}
+        >
           <option value="edited-desc">Recently edited</option>
           <option value="edited-asc">Least recently edited</option>
           <option value="name-asc">Name: A to Z</option>
@@ -592,6 +638,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <Plus className="mr-2" />
           Create new quiz
         </Primary>
+        {loaderData.aiEnabled && (
+          <Action type="button" disabled={busy} onClick={() => setAiDialogOpen(true)}>
+            <Sparkles className="mr-2 h-4 w-4" />
+            Create with AI
+          </Action>
+        )}
       </div>
 
       {notice && (
@@ -653,6 +705,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 <Plus className="mr-2 h-5 w-5" />
                 Create new quiz
               </Primary>
+              {loaderData.aiEnabled && (
+                <Action type="button" disabled={busy} onClick={() => setAiDialogOpen(true)}>
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  Create with AI
+                </Action>
+              )}
               <Link to="/explore">
                 <Action type="button" className="h-14 px-6 font-black">
                   <Globe className="mr-2 h-4 w-4" />
@@ -742,6 +800,126 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           cancel={() => setDeleteTarget(null)}
           confirm={handleConfirmDelete}
         />
+      )}
+
+      {aiDialogOpen && (
+        <div
+          className="fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-slate-950/90 p-5"
+          onClick={() => {
+            if (!busy) setAiDialogOpen(false);
+          }}
+        >
+          <div
+            className="my-auto w-full max-w-xl rounded-3xl border border-cyan-300/25 bg-slate-900 p-6 text-white shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ai-quiz-dialog-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-black uppercase tracking-widest text-cyan-300">
+                  AI quiz draft
+                </p>
+                <h2 id="ai-quiz-dialog-title" className="mt-1 text-2xl font-black">
+                  What should the quiz be about?
+                </h2>
+              </div>
+              <Action type="button" disabled={busy} onClick={() => setAiDialogOpen(false)}>
+                Close
+              </Action>
+            </div>
+
+            <form
+              className="mt-5 space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void handleGenerateAiQuiz();
+              }}
+            >
+              <label className="block text-sm font-bold text-slate-200">
+                Topic
+                <input
+                  autoFocus
+                  required
+                  maxLength={160}
+                  className="editbox mt-2"
+                  placeholder="e.g. space exploration, Tudor England, ocean animals"
+                  value={aiTopic}
+                  onChange={(event) => setAiTopic(event.target.value)}
+                />
+              </label>
+
+              <label className="block text-sm font-bold text-slate-200">
+                Audience (optional)
+                <input
+                  maxLength={100}
+                  className="editbox mt-2"
+                  placeholder="e.g. ages 9–11, families, quiz night"
+                  value={aiAudience}
+                  onChange={(event) => setAiAudience(event.target.value)}
+                />
+              </label>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block text-sm font-bold text-slate-200">
+                  Difficulty
+                  <select
+                    className="editbox mt-2"
+                    value={aiDifficulty}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      if (value === "easy" || value === "mixed" || value === "challenging") {
+                        setAiDifficulty(value);
+                      }
+                    }}
+                  >
+                    <option value="easy">Gentle</option>
+                    <option value="mixed">Mixed</option>
+                    <option value="challenging">Challenging</option>
+                  </select>
+                </label>
+                <label className="block text-sm font-bold text-slate-200">
+                  Number of questions
+                  <select
+                    className="editbox mt-2"
+                    value={aiQuestionCount}
+                    onChange={(event) => setAiQuestionCount(Number(event.target.value))}
+                  >
+                    <option value={5}>5 questions</option>
+                    <option value={10}>10 questions</option>
+                    <option value={15}>15 questions</option>
+                    <option value={20}>20 questions</option>
+                  </select>
+                </label>
+              </div>
+
+              <p className="rounded-xl border border-cyan-300/20 bg-cyan-300/5 p-3 text-sm text-slate-300">
+                QuizSpark allows {AI_QUIZ_DAILY_REQUEST_LIMIT} AI attempts or{" "}
+                {AI_QUIZ_DAILY_QUESTION_LIMIT} requested questions per day, shared across all
+                users. These
+                limits and Cloudflare’s 10,000-Neuron daily free allowance reset at 00:00 UTC. On a
+                paid Workers plan, usage beyond the free allowance may be billed; QuizSpark cannot
+                see AI use by other services on your Cloudflare account. Generated answers can be
+                wrong, so check the private draft before playing or sharing it.
+              </p>
+
+              {aiError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-rose-300/30 bg-rose-300/10 p-3 text-sm font-bold text-rose-200"
+                >
+                  {aiError}
+                </p>
+              )}
+
+              <Primary type="submit" disabled={busy || !aiTopic.trim()} className="w-full">
+                <Sparkles className="mr-2 h-4 w-4" />
+                {busy ? "Creating your draft…" : "Create private draft"}
+              </Primary>
+            </form>
+          </div>
+        </div>
       )}
 
       {shareTarget && (

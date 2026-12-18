@@ -1,0 +1,1 @@
+ALTER TABLE `ai_generation_quota` ADD `question_count` integer DEFAULT 0 NOT NULL;

@@ -18,6 +18,7 @@ import {
   parseQuestionBankBackup,
   parseSingleQuizImport,
   questionProblems,
+  quizPlayabilityProblems,
   type BankQuestion,
   type GameSnapshot,
   type Quiz,
@@ -70,6 +71,27 @@ describe("question validation", () => {
     expect(isQuizPlayable(q)).toBe(true);
     expect(isQuizPlayable({ ...q, title: "   " })).toBe(false);
     expect(isQuizPlayable({ ...q, questions: q.questions.slice(0, 1) })).toBe(false);
+  });
+
+  it("explains each requirement preventing a quiz from being played", () => {
+    const quiz = makeTestQuiz();
+    const incompleteQuestion = {
+      ...quiz.questions[0],
+      choices: ["A", "", "C", "D"] as [string, string, string, string],
+      correctChoiceIndex: null,
+    };
+
+    expect(
+      quizPlayabilityProblems({
+        ...quiz,
+        title: " ",
+        questions: [incompleteQuestion],
+      }),
+    ).toEqual([
+      "Add a quiz title.",
+      "Add at least two questions (currently 1).",
+      "Question 1: Fill in answer B; Mark the correct answer by clicking its letter.",
+    ]);
   });
 });
 

@@ -2420,13 +2420,13 @@ function Score({
   return (
     <motion.div
       animate={celebrating ? { scale: [1, 1.03, 1] } : { scale: 1 }}
-      className={`relative overflow-hidden rounded-3xl border bg-slate-900/80 p-5 text-center transition-shadow duration-200 ${
+      className={`relative overflow-hidden rounded-3xl border bg-slate-900/80 p-5 text-center transition-all duration-200 ${
         isRed ? "border-rose-300" : "border-cyan-300"
       } ${
         active
           ? isRed
-            ? "shadow-[inset_0_0_0_3px_rgb(253_164_175)]"
-            : "shadow-[inset_0_0_0_3px_rgb(103_232_249)]"
+            ? "border-4 shadow-[0_0_16px_rgba(253,164,175,0.4)]"
+            : "border-4 shadow-[0_0_16px_rgba(103,232,249,0.4)]"
           : ""
       }`}
     >

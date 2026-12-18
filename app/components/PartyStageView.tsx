@@ -12,11 +12,13 @@ import {
   Pause,
   Play,
   QrCode,
+  Redo2,
   RotateCcw,
   Smartphone,
   Sparkles,
   Trophy,
   Unlock,
+  Undo2,
   Users,
   Wifi,
   WifiOff,
@@ -283,8 +285,37 @@ export function PartyStageView({
   keyRef.current = (e: KeyboardEvent) => {
     if (e.repeat || joinModalOpen || remoteModalOpen) return;
     const target = e.target as HTMLElement | null;
-    if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
-    if (e.key === "Enter" && partyState) {
+    if (
+      target &&
+      (target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
+        target.isContentEditable ||
+        target.closest('[role="dialog"]'))
+    ) {
+      return;
+    }
+
+    const key = e.key.toUpperCase();
+    if (key === " " && partyState?.phase === "voting") {
+      e.preventDefault();
+      sendCommand({ action: "togglePause" });
+      return;
+    }
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && (key === "U" || key === "BACKSPACE")) {
+      e.preventDefault();
+      if (partyState?.canGoBack) sendCommand({ action: "undo" });
+      return;
+    }
+    if (
+      (!e.ctrlKey && !e.metaKey && !e.altKey && key === "R") ||
+      ((e.ctrlKey || e.metaKey) && key === "Y")
+    ) {
+      e.preventDefault();
+      if (partyState?.canRedo) sendCommand({ action: "redo" });
+      return;
+    }
+    if (key === "ENTER" && partyState) {
       e.preventDefault();
       if (partyState.phase === "lobby") sendCommand({ action: "startQuiz" });
       else if (partyState.phase === "voting" && !partyState.paused) {
@@ -330,6 +361,7 @@ export function PartyStageView({
   const players = partyState?.players ?? [];
   const leaderboard = partyState?.leaderboard ?? [];
   const canGoBack = partyState?.canGoBack ?? false;
+  const canRedo = partyState?.canRedo ?? false;
   const voteCounts = partyState?.voteCounts ?? [0, 0, 0, 0];
   const totalVotes = voteCounts[0] + voteCounts[1] + voteCounts[2] + voteCounts[3];
   const activePlayerBase = Math.max(
@@ -738,51 +770,17 @@ export function PartyStageView({
                   <div className="flex flex-wrap items-center gap-3">
                     <Button
                       type="button"
-                      variant="outline"
-                      disabled={wsStatus !== "open" || !canGoBack}
-                      onClick={() => sendCommand({ action: "previousQuestion" })}
-                      className={`h-12 border-white/20 px-5 font-black text-white ${H}`}
-                    >
-                      <ArrowLeft className="mr-2 h-4 w-4" />
-                      Back
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={wsStatus !== "open"}
-                      onClick={() => sendCommand({ action: "togglePause" })}
-                      className={`h-12 border-white/20 px-5 font-black text-white ${H}`}
-                    >
-                      {partyState?.paused ? (
-                        <Play className="mr-2 h-4 w-4" />
-                      ) : (
-                        <Pause className="mr-2 h-4 w-4" />
-                      )}
-                      {partyState?.paused ? "Resume" : "Pause"}
-                    </Button>
-                    <Button
-                      type="button"
                       disabled={wsStatus !== "open" || partyState?.paused}
                       onClick={() => sendCommand({ action: "closeVoting" })}
-                      className={`h-14 bg-cyan-300 px-8 text-xl font-black text-slate-950 ${H}`}
+                      className={`h-14 bg-cyan-300 px-5 text-base font-black text-slate-950 sm:px-8 sm:text-xl ${H}`}
                     >
-                      Close voting & reveal
+                      Close voting & reveal or press Enter
                     </Button>
                   </div>
                 </>
               ) : (
                 <>
                   <div className="flex flex-wrap items-center gap-3">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={wsStatus !== "open" || !canGoBack}
-                      onClick={() => sendCommand({ action: "previousQuestion" })}
-                      className={`h-14 border-white/20 px-5 font-black text-white ${H}`}
-                    >
-                      <ArrowLeft className="mr-2 h-4 w-4" />
-                      Back
-                    </Button>
                     {!isFinalQuestion && (
                       <Button
                         type="button"
@@ -828,16 +826,6 @@ export function PartyStageView({
                 </div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={wsStatus !== "open" || !canGoBack}
-                  onClick={() => sendCommand({ action: "previousQuestion" })}
-                  className={`h-14 border-white/20 px-5 font-black text-white ${H}`}
-                >
-                  <ArrowLeft className="mr-2 h-4 w-4" />
-                  Back
-                </Button>
                 <Button
                   type="button"
                   disabled={wsStatus !== "open"}
@@ -1001,16 +989,6 @@ export function PartyStageView({
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Button
                 type="button"
-                variant="outline"
-                disabled={wsStatus !== "open" || !canGoBack}
-                onClick={() => sendCommand({ action: "previousQuestion" })}
-                className={`h-13 border-white/20 px-6 text-base font-black text-white ${H}`}
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back
-              </Button>
-              <Button
-                type="button"
                 onClick={() => sendCommand({ action: "restartParty" })}
                 className={`h-13 bg-emerald-300 px-6 text-lg font-black text-slate-950 ${H}`}
               >
@@ -1034,6 +1012,50 @@ export function PartyStageView({
           </section>
         )}
       </div>
+
+      {phase !== "lobby" && (
+        <footer className="mt-auto border-t border-white/10 bg-slate-900/80 px-4 py-3 sm:px-6">
+          <div className="mx-auto max-w-7xl">
+            <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-white/10 bg-slate-950/45 px-3 py-2 sm:w-fit sm:px-4">
+              <span className="mr-1 whitespace-nowrap text-xs font-black uppercase tracking-wider text-cyan-200 sm:text-sm">
+                Presenter controls
+              </span>
+              <button
+                type="button"
+                disabled={wsStatus !== "open" || !canGoBack}
+                onClick={() => sendCommand({ action: "undo" })}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-sm font-bold transition hover:border-amber-300/40 hover:bg-amber-300/10 disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <Undo2 className="h-4 w-4" />
+                Undo <span className="text-xs text-slate-400">U / Backspace</span>
+              </button>
+              <button
+                type="button"
+                disabled={wsStatus !== "open" || !canRedo}
+                onClick={() => sendCommand({ action: "redo" })}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-sm font-bold transition hover:border-amber-300/40 hover:bg-amber-300/10 disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <Redo2 className="h-4 w-4" />
+                Redo <span className="text-xs text-slate-400">R</span>
+              </button>
+              <button
+                type="button"
+                disabled={wsStatus !== "open" || phase !== "voting"}
+                onClick={() => sendCommand({ action: "togglePause" })}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-sm font-bold transition hover:border-cyan-300/40 hover:bg-cyan-300/10 disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                {partyState?.paused ? (
+                  <Play className="h-4 w-4" />
+                ) : (
+                  <Pause className="h-4 w-4" />
+                )}
+                {partyState?.paused ? "Resume" : "Pause"}{" "}
+                <span className="text-xs text-slate-400">Space</span>
+              </button>
+            </div>
+          </div>
+        </footer>
+      )}
 
       {/* Latecomer Join QR Modal */}
       {joinModalOpen && (
