@@ -14,12 +14,17 @@ export type PartyConfig = {
   nameMode: PartyNameMode;
   /** Seconds over which the 0..100 speed bonus decays when scoringStyle === "speed". */
   speedWindowSeconds: number;
+  /** Seconds players have to answer, or null to leave voting open until the host closes it. */
+  questionTimerSeconds: number | null;
 };
+
+export const PARTY_QUESTION_TIMER_PRESETS = [10, 15, 20, 30, 45, 60] as const;
 
 export const DEFAULT_PARTY_CONFIG: PartyConfig = {
   scoringStyle: "speed",
   nameMode: "auto",
   speedWindowSeconds: 20,
+  questionTimerSeconds: null,
 };
 
 export type PartyPlayerSummary = {
@@ -325,7 +330,20 @@ export function normalizePartyConfig(raw: unknown): PartyConfig {
     Number.isFinite(rawWindow) && rawWindow >= 5 && rawWindow <= 120
       ? Math.round(rawWindow)
       : DEFAULT_PARTY_CONFIG.speedWindowSeconds;
-  return { scoringStyle, nameMode, speedWindowSeconds };
+  const questionTimerSeconds =
+    PARTY_QUESTION_TIMER_PRESETS.find(
+      (seconds) => seconds === Number(x.questionTimerSeconds),
+    ) ?? null;
+  return { scoringStyle, nameMode, speedWindowSeconds, questionTimerSeconds };
+}
+
+export function getPartyTimeRemainingSeconds(
+  durationSeconds: number | null,
+  questionOpenedAt: number | null,
+  now: number,
+): number | null {
+  if (durationSeconds === null || questionOpenedAt === null) return null;
+  return Math.max(0, Math.ceil((questionOpenedAt + durationSeconds * 1000 - now) / 1000));
 }
 
 /**

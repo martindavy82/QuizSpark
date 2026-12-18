@@ -1,6 +1,23 @@
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  type ButtonHTMLAttributes,
+  type HTMLAttributes,
+  type ReactNode,
+} from "react";
 import { Link, useLocation } from "react-router";
-import { Globe, Library, LogIn, Settings, Shield, User, Users } from "lucide-react";
+import {
+  Expand,
+  Globe,
+  Library,
+  LogIn,
+  Minimize2,
+  Settings,
+  Shield,
+  User,
+  Users,
+} from "lucide-react";
 
 import type { AppUser } from "../lib/guards.server";
 
@@ -17,6 +34,110 @@ export function Button({
   const style =
     variant === "outline" ? "border border-white/15 bg-transparent" : "border border-transparent";
   return <button className={`${base} ${style} ${className}`} {...props} />;
+}
+
+export function TooltipButton({
+  tooltip,
+  align = "center",
+  children,
+  className = "",
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  tooltip: string;
+  align?: "left" | "center" | "right";
+}) {
+  const tooltipId = useId();
+  const describedBy = props["aria-describedby"];
+  const tooltipPosition =
+    align === "left"
+      ? "left-0"
+      : align === "right"
+        ? "right-0"
+        : "left-1/2 -translate-x-1/2";
+
+  return (
+    <span className="group/tooltip relative inline-flex">
+      <button
+        {...props}
+        aria-describedby={describedBy ? `${describedBy} ${tooltipId}` : tooltipId}
+        className={className}
+      >
+        {children}
+      </button>
+      <span
+        id={tooltipId}
+        role="tooltip"
+        className={`pointer-events-none absolute ${tooltipPosition} top-full z-[100] mt-2 w-max max-w-64 whitespace-normal rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-center text-xs font-bold text-white opacity-0 shadow-xl transition-opacity duration-75 group-hover/tooltip:opacity-100 group-focus-within/tooltip:opacity-100`}
+      >
+        {tooltip}
+      </span>
+    </span>
+  );
+}
+
+export function FullscreenToggle() {
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isSupported, setIsSupported] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const updateFullscreen = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+      setIsSupported(
+        document.fullscreenEnabled &&
+          typeof document.documentElement.requestFullscreen === "function",
+      );
+    };
+    updateFullscreen();
+    document.addEventListener("fullscreenchange", updateFullscreen);
+    return () => document.removeEventListener("fullscreenchange", updateFullscreen);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    setError(null);
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not change fullscreen mode.");
+    }
+  };
+
+  return (
+    <div className="relative hidden items-center sm:flex">
+      <TooltipButton
+        type="button"
+        disabled={!isSupported}
+        onClick={toggleFullscreen}
+        aria-label={
+          isFullscreen ? "Exit fullscreen presentation" : "Enter fullscreen presentation"
+        }
+        className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-slate-900/80 px-3 text-sm font-black text-slate-200 transition hover:border-cyan-300/50 hover:bg-yellow-300 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
+        tooltip={
+          isSupported
+            ? isFullscreen
+              ? "Exit fullscreen presentation"
+              : "Hide browser controls for the presentation"
+            : "Fullscreen is not supported in this browser"
+        }
+        align="right"
+      >
+        {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Expand className="h-4 w-4" />}
+        {isFullscreen ? "Exit full screen" : "Full screen"}
+      </TooltipButton>
+      {error && (
+        <span
+          role="alert"
+          className="absolute right-0 top-full z-50 mt-2 w-64 rounded-lg border border-rose-300/35 bg-slate-950 p-2 text-xs font-bold text-rose-200"
+        >
+          {error}
+        </span>
+      )}
+    </div>
+  );
 }
 
 export function Card({ className = "", ...props }: HTMLAttributes<HTMLDivElement>) {
@@ -220,15 +341,16 @@ export function DeleteDialog({
 
 export function SettingsCogButton({ onClick }: { onClick: () => void }) {
   return (
-    <button
+    <TooltipButton
       type="button"
       onClick={onClick}
       className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-xl border border-white/15 bg-slate-900/90 text-cyan-200 shadow-lg transition hover:border-cyan-300/60 hover:bg-cyan-300/10 focus:outline-none focus:ring-4 focus:ring-cyan-300/20"
       aria-label="Open Settings and About"
-      title="Settings and About"
+      tooltip="Settings and About"
+      align="right"
     >
       <Settings className="h-5 w-5" />
-    </button>
+    </TooltipButton>
   );
 }
 

@@ -96,7 +96,9 @@ export class QuizRoom extends DurableObject<Env> {
   private async getPartyRuntime(): Promise<StoredPartyRuntime | null> {
     if (this.cachedParty !== undefined) return this.cachedParty;
     const stored = await this.ctx.storage.get<StoredPartyRuntime>(PARTY_STATE_KEY);
-    this.cachedParty = stored ?? null;
+    this.cachedParty = stored
+      ? { ...stored, config: normalizePartyConfig(stored.config) }
+      : null;
     return this.cachedParty;
   }
 
@@ -332,6 +334,51 @@ export class QuizRoom extends DurableObject<Env> {
     }, 150);
   }
 
+  private async syncVotingAlarm(runtime: StoredPartyRuntime) {
+    const timerSeconds = runtime.config.questionTimerSeconds;
+    if (runtime.phase === "voting" && timerSeconds !== null && runtime.questionOpenedAt !== null) {
+      await this.ctx.storage.setAlarm(runtime.questionOpenedAt + timerSeconds * 1000);
+    } else {
+      await this.ctx.storage.deleteAlarm();
+    }
+  }
+
+  private async closePartyVoting(runtime: StoredPartyRuntime) {
+    if (runtime.phase !== "voting") return;
+
+    const q = runtime.questions[runtime.questionIndex];
+    const correctIdx = q?.correctChoiceIndex ?? null;
+    const openedAt = runtime.questionOpenedAt ?? Date.now();
+    const nextRoundResults: Record<string, StoredRoundResult> = {};
+
+    for (const player of Object.values(runtime.players)) {
+      const vote = runtime.currentVotes[player.id];
+      const isCorrect = Boolean(vote && correctIdx !== null && vote.choiceIndex === correctIdx);
+      const elapsedMs = vote ? Math.max(0, vote.answeredAt - openedAt) : 0;
+      const pts = calculatePartyPoints({
+        correct: isCorrect,
+        scoringStyle: runtime.config.scoringStyle,
+        elapsedMs,
+        speedWindowSeconds: runtime.config.speedWindowSeconds,
+      });
+
+      if (isCorrect) {
+        player.score += pts;
+        player.streak += 1;
+        player.correctCount += 1;
+      } else {
+        player.streak = 0;
+      }
+      nextRoundResults[player.id] = { points: pts, correct: isCorrect };
+    }
+
+    runtime.lastRoundResults = nextRoundResults;
+    runtime.phase = "revealed";
+    await this.savePartyRuntime(runtime);
+    await this.syncVotingAlarm(runtime);
+    this.broadcastPartyState(runtime);
+  }
+
   private async handlePartyInit(payload: PartyInitPayload) {
     const existing = await this.getPartyRuntime();
     const normalizedConfig = normalizePartyConfig(payload.config);
@@ -345,6 +392,7 @@ export class QuizRoom extends DurableObject<Env> {
         existing.questions = payload.questions;
       }
       await this.savePartyRuntime(existing);
+      await this.syncVotingAlarm(existing);
       this.broadcastPartyState(existing);
       return;
     }
@@ -367,6 +415,7 @@ export class QuizRoom extends DurableObject<Env> {
       updatedAt: new Date().toISOString(),
     };
     await this.savePartyRuntime(fresh);
+    await this.syncVotingAlarm(fresh);
     this.broadcastPartyState(fresh);
   }
 
@@ -430,42 +479,13 @@ export class QuizRoom extends DurableObject<Env> {
         runtime.currentVotes = {};
         runtime.lastRoundResults = {};
         await this.savePartyRuntime(runtime);
+        await this.syncVotingAlarm(runtime);
         this.broadcastPartyState(runtime);
         return;
       }
 
       case "closeVoting": {
-        if (runtime.phase !== "voting") return;
-        const q = runtime.questions[runtime.questionIndex];
-        const correctIdx = q?.correctChoiceIndex ?? null;
-        const openedAt = runtime.questionOpenedAt ?? Date.now();
-        const nextRoundResults: Record<string, StoredRoundResult> = {};
-
-        for (const player of Object.values(runtime.players)) {
-          const vote = runtime.currentVotes[player.id];
-          const isCorrect = Boolean(vote && correctIdx !== null && vote.choiceIndex === correctIdx);
-          const elapsedMs = vote ? Math.max(0, vote.answeredAt - openedAt) : 0;
-          const pts = calculatePartyPoints({
-            correct: isCorrect,
-            scoringStyle: runtime.config.scoringStyle,
-            elapsedMs,
-            speedWindowSeconds: runtime.config.speedWindowSeconds,
-          });
-
-          if (isCorrect) {
-            player.score += pts;
-            player.streak += 1;
-            player.correctCount += 1;
-          } else {
-            player.streak = 0;
-          }
-          nextRoundResults[player.id] = { points: pts, correct: isCorrect };
-        }
-
-        runtime.lastRoundResults = nextRoundResults;
-        runtime.phase = "revealed";
-        await this.savePartyRuntime(runtime);
-        this.broadcastPartyState(runtime);
+        await this.closePartyVoting(runtime);
         return;
       }
 
@@ -491,6 +511,7 @@ export class QuizRoom extends DurableObject<Env> {
           runtime.lastRoundResults = {};
         }
         await this.savePartyRuntime(runtime);
+        await this.syncVotingAlarm(runtime);
         this.broadcastPartyState(runtime);
         return;
       }
@@ -499,6 +520,7 @@ export class QuizRoom extends DurableObject<Env> {
         runtime.phase = "results";
         runtime.questionOpenedAt = null;
         await this.savePartyRuntime(runtime);
+        await this.syncVotingAlarm(runtime);
         this.broadcastPartyState(runtime);
         return;
       }
@@ -517,6 +539,7 @@ export class QuizRoom extends DurableObject<Env> {
           p.correctCount = 0;
         }
         await this.savePartyRuntime(runtime);
+        await this.syncVotingAlarm(runtime);
         this.broadcastPartyState(runtime);
         return;
       }
@@ -670,8 +693,17 @@ export class QuizRoom extends DurableObject<Env> {
     if (!runtime || !att.playerId || !runtime.players[att.playerId]) return;
     if (runtime.phase !== "voting") return;
 
-    // Lock in first vote per question for fair speed-weighted scoring
-    if (runtime.currentVotes[att.playerId]) return;
+    const timerSeconds = runtime.config.questionTimerSeconds;
+    if (
+      timerSeconds !== null &&
+      runtime.questionOpenedAt !== null &&
+      Date.now() >= runtime.questionOpenedAt + timerSeconds * 1000
+    ) {
+      await this.closePartyVoting(runtime);
+      return;
+    }
+
+    if (runtime.currentVotes[att.playerId]?.choiceIndex === choiceIndex) return;
 
     runtime.currentVotes[att.playerId] = {
       choiceIndex,
@@ -689,6 +721,22 @@ export class QuizRoom extends DurableObject<Env> {
 
     // Batched/immediate tally push to Stage & Controllers
     this.scheduleHostVoteBroadcast(runtime);
+  }
+
+  async alarm() {
+    const runtime = await this.getPartyRuntime();
+    if (!runtime || runtime.phase !== "voting") return;
+
+    const timerSeconds = runtime.config.questionTimerSeconds;
+    if (timerSeconds === null || runtime.questionOpenedAt === null) return;
+
+    const deadline = runtime.questionOpenedAt + timerSeconds * 1000;
+    if (Date.now() < deadline) {
+      await this.ctx.storage.setAlarm(deadline);
+      return;
+    }
+
+    await this.closePartyVoting(runtime);
   }
 
   async fetch(request: Request): Promise<Response> {

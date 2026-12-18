@@ -16,6 +16,7 @@ import {
   Zap,
 } from "lucide-react";
 
+import { PartyTimerReadout, usePartyTimeRemaining } from "../components/PartyTimer";
 import type { Route } from "./+types/join.$code";
 import {
   generatePlayerName,
@@ -25,7 +26,7 @@ import {
 } from "../lib/party";
 import type { ClientToRoomMessage, RoomToClientMessage } from "../lib/realtime";
 import { getActivePartySessionByJoinCode } from "../lib/sessions.server";
-import { Button, H } from "../components/quizspark-ui";
+import { Button, H, TooltipButton } from "../components/quizspark-ui";
 
 const CHOICE_STYLES = [
   { letter: "A", badge: "bg-cyan-300 text-slate-950", ring: "border-cyan-300/40 hover:border-cyan-300" },
@@ -85,6 +86,10 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
   const wsRef = useRef<WebSocket | null>(null);
   const joinedNameRef = useRef<string>(draftName);
   joinedNameRef.current = draftName;
+  const timerSecondsRemaining = usePartyTimeRemaining(
+    partyState?.phase === "voting" ? partyState.config.questionTimerSeconds : null,
+    partyState?.questionOpenedAt ?? null,
+  );
 
   // Restore playerId and auto-rejoin if this browser was already in this room
   useEffect(() => {
@@ -158,6 +163,9 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
             if (msg.partyState) setPartyState(msg.partyState);
           } else if (msg.type === "party:state") {
             setPartyState(msg.state);
+            setPendingVote((current) =>
+              current !== null && msg.state.me?.votedChoiceIndex === current ? null : current,
+            );
             setErrorMsg(null);
             if (msg.state.me?.name) {
               setDraftName(msg.state.me.name);
@@ -335,11 +343,14 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
   };
 
   const submitVote = (choiceIndex: number) => {
-    if (!partyState || partyState.phase !== "voting") return;
-    if (partyState.me?.votedChoiceIndex !== null && partyState.me?.votedChoiceIndex !== undefined) {
+    if (
+      !partyState ||
+      partyState.phase !== "voting" ||
+      wsStatus !== "open" ||
+      timerSecondsRemaining === 0
+    ) {
       return;
     }
-    if (pendingVote !== null) return;
     setPendingVote(choiceIndex);
     sendMessage({ type: "player:vote", choiceIndex });
   };
@@ -387,18 +398,19 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
                     placeholder="Enter your name"
                     className="h-14 min-w-0 flex-1 rounded-2xl border-2 border-cyan-300/40 bg-slate-950/80 px-4 text-xl font-black text-white outline-none focus:border-cyan-300"
                   />
-                  <button
+                  <TooltipButton
                     type="button"
                     onClick={() => {
                       setDraftName(generatePlayerName([...blockedNames, draftName]));
                       setJoinNameError(null);
                     }}
-                    title="Generate a random name"
                     aria-label="Generate a random name"
                     className="flex h-14 w-14 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-2xl border border-white/15 bg-slate-950/70 text-amber-300 transition hover:border-amber-300 hover:bg-amber-300/15"
+                    tooltip="Generate a random name"
+                    align="right"
                   >
                     <Dices className="h-6 w-6" />
-                  </button>
+                  </TooltipButton>
                 </div>
               ) : (
                 <div className="mt-2 flex items-center justify-between gap-3 rounded-2xl border border-cyan-300/35 bg-slate-950/75 px-4 py-4">
@@ -447,7 +459,7 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
   const me = partyState?.me ?? null;
   const phase = partyState?.phase ?? "lobby";
   const q = partyState?.currentQuestion ?? null;
-  const effectiveVote = me?.votedChoiceIndex ?? pendingVote;
+  const effectiveVote = pendingVote ?? me?.votedChoiceIndex ?? null;
 
   return (
     <main className="flex min-h-screen flex-col bg-[#07111f] text-white">
@@ -598,13 +610,26 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
               <h1 className="mt-2 text-xl font-black leading-snug text-white">{q.text}</h1>
             </div>
 
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-900/70 px-4 py-2">
+              <span className="text-sm font-black text-slate-200">Choose your answer</span>
+              {timerSecondsRemaining !== null ? (
+                <PartyTimerReadout remainingSeconds={timerSecondsRemaining} />
+              ) : (
+                <span className="text-xs font-bold text-slate-400">
+                  Change it until the host closes voting
+                </span>
+              )}
+            </div>
+
             {effectiveVote !== null && (
               <div className="rounded-2xl border border-cyan-300/40 bg-cyan-300/15 px-4 py-3 text-center">
                 <p className="text-base font-black text-cyan-100">
-                  Answer {String.fromCharCode(65 + effectiveVote)} locked in!
+                  Answer {String.fromCharCode(65 + effectiveVote)} selected
                 </p>
                 <p className="mt-0.5 text-xs text-cyan-200/85">
-                  Waiting for the host to reveal the answer…
+                  {timerSecondsRemaining !== null
+                    ? "Tap another answer to change it before time runs out."
+                    : "Tap another answer to change it before the host closes voting."}
                 </p>
               </div>
             )}
@@ -613,19 +638,17 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
               {q.choices.map((choice, idx) => {
                 const st = CHOICE_STYLES[idx];
                 const isPicked = effectiveVote === idx;
-                const lockedOther = effectiveVote !== null && !isPicked;
                 return (
                   <button
                     key={idx}
                     type="button"
-                    disabled={effectiveVote !== null || wsStatus !== "open"}
+                    aria-pressed={isPicked}
+                    disabled={timerSecondsRemaining === 0 || wsStatus !== "open"}
                     onClick={() => submitVote(idx)}
                     className={`flex min-h-[4.5rem] w-full cursor-pointer touch-manipulation items-center gap-3.5 rounded-2xl border-2 p-4 text-left transition active:scale-[0.98] disabled:cursor-default ${
                       isPicked
                         ? "border-cyan-300 bg-cyan-300/20 text-white shadow-[0_0_24px_rgba(103,232,249,0.22)]"
-                        : lockedOther
-                          ? "border-white/10 bg-slate-900/45 text-slate-400 opacity-45"
-                          : `bg-slate-900/90 text-white ${st.ring}`
+                        : `bg-slate-900/90 text-white ${st.ring}`
                     }`}
                   >
                     <span
