@@ -249,3 +249,4 @@ Planned features intentionally deferred past V2:
 ## Credits
 
 Originally created and designed by **Martin Davy** (QuizSpark v1.0.3).
+Contributer: Luke Baxter
