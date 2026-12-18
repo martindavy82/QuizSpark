@@ -76,6 +76,8 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
   const [partyState, setPartyState] = useState<PartyRoomState | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [kickedMsg, setKickedMsg] = useState<string | null>(null);
+  const [blockedNames, setBlockedNames] = useState<string[]>([]);
+  const [joinNameError, setJoinNameError] = useState<string | null>(null);
   const [editingLobbyName, setEditingLobbyName] = useState(false);
   const [lobbyNameInput, setLobbyNameInput] = useState("");
   const [pendingVote, setPendingVote] = useState<number | null>(null);
@@ -90,6 +92,13 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
     const pid = getOrCreatePlayerId(room.sessionId);
     setPlayerId(pid);
     try {
+      const savedBlockedRaw = localStorage.getItem(`quizspark-party-blocked-${room.sessionId}`);
+      if (savedBlockedRaw) {
+        const parsed = JSON.parse(savedBlockedRaw);
+        if (Array.isArray(parsed)) {
+          setBlockedNames(parsed.filter((x): x is string => typeof x === "string"));
+        }
+      }
       const savedName = localStorage.getItem(`quizspark-party-name-${room.sessionId}`);
       if (savedName) setDraftName(savedName);
       if (localStorage.getItem(`quizspark-party-joined-${room.sessionId}`) === "1") {
@@ -151,6 +160,7 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
             setPartyState(msg.state);
             setErrorMsg(null);
             if (msg.state.me?.name) {
+              setDraftName(msg.state.me.name);
               try {
                 localStorage.setItem(`quizspark-party-name-${room.sessionId}`, msg.state.me.name);
               } catch {
@@ -160,8 +170,24 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
           } else if (msg.type === "player:kicked") {
             closed = true;
             setKickedMsg(msg.message);
+            const removedName = joinedNameRef.current.trim().toLowerCase();
+            if (removedName) {
+              setBlockedNames((prev) => {
+                const next = prev.includes(removedName) ? prev : [...prev, removedName];
+                try {
+                  localStorage.setItem(
+                    `quizspark-party-blocked-${room.sessionId}`,
+                    JSON.stringify(next),
+                  );
+                } catch {
+                  /* ignore */
+                }
+                return next;
+              });
+            }
             try {
               localStorage.removeItem(`quizspark-party-joined-${room.sessionId}`);
+              localStorage.removeItem(`quizspark-party-name-${room.sessionId}`);
             } catch {
               /* ignore */
             }
@@ -236,6 +262,18 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
     );
   }
 
+  const handleRejoinWithDifferentName = () => {
+    const freshName = generatePlayerName([...blockedNames, draftName]);
+    setDraftName(freshName);
+    joinedNameRef.current = freshName;
+    setKickedMsg(null);
+    setErrorMsg(null);
+    setJoinNameError(null);
+    setPartyState(null);
+    setHasJoined(false);
+    setWsStatus("idle");
+  };
+
   if (kickedMsg) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center bg-[#07111f] px-4 py-8 text-white">
@@ -243,9 +281,21 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
           <XCircle className="mx-auto h-12 w-12 text-rose-300" />
           <h1 className="mt-4 text-2xl font-black text-rose-100">Removed from room</h1>
           <p className="mt-2 text-sm text-slate-300">{kickedMsg}</p>
-          <div className="mt-6">
-            <Link to="/join">
-              <Button type="button" className={`h-12 w-full bg-cyan-300 font-black text-slate-950 ${H}`}>
+          <div className="mt-6 space-y-3">
+            <Button
+              type="button"
+              onClick={handleRejoinWithDifferentName}
+              className={`h-12 w-full bg-emerald-300 font-black text-slate-950 ${H}`}
+            >
+              <Dices className="mr-2 h-4 w-4" />
+              Rejoin with a different name
+            </Button>
+            <Link to="/join" className="block">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 w-full border-white/15 font-black text-slate-200 hover:border-cyan-300/50"
+              >
                 Back to Join
               </Button>
             </Link>
@@ -259,8 +309,14 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
     e.preventDefault();
     const chosen =
       room.partyConfig.nameMode === "custom"
-        ? sanitizePlayerName(draftName, generatePlayerName())
+        ? sanitizePlayerName(draftName, generatePlayerName(blockedNames))
         : draftName;
+    if (blockedNames.includes(chosen.trim().toLowerCase())) {
+      setJoinNameError("Please choose a different name from the one that was removed.");
+      return;
+    }
+    setJoinNameError(null);
+    setErrorMsg(null);
     setDraftName(chosen);
     joinedNameRef.current = chosen;
     try {
@@ -324,13 +380,19 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
                     type="text"
                     maxLength={24}
                     value={draftName}
-                    onChange={(e) => setDraftName(e.target.value)}
+                    onChange={(e) => {
+                      setDraftName(e.target.value);
+                      setJoinNameError(null);
+                    }}
                     placeholder="Enter your name"
                     className="h-14 min-w-0 flex-1 rounded-2xl border-2 border-cyan-300/40 bg-slate-950/80 px-4 text-xl font-black text-white outline-none focus:border-cyan-300"
                   />
                   <button
                     type="button"
-                    onClick={() => setDraftName(generatePlayerName())}
+                    onClick={() => {
+                      setDraftName(generatePlayerName([...blockedNames, draftName]));
+                      setJoinNameError(null);
+                    }}
                     title="Generate a random name"
                     aria-label="Generate a random name"
                     className="flex h-14 w-14 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-2xl border border-white/15 bg-slate-950/70 text-amber-300 transition hover:border-amber-300 hover:bg-amber-300/15"
@@ -343,13 +405,22 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
                   <span className="truncate text-2xl font-black text-white">{draftName}</span>
                   <button
                     type="button"
-                    onClick={() => setDraftName(generatePlayerName([draftName]))}
+                    onClick={() => {
+                      setDraftName(generatePlayerName([...blockedNames, draftName]));
+                      setJoinNameError(null);
+                    }}
                     className="inline-flex h-10 shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-xl border border-amber-300/35 bg-amber-300/10 px-3 text-xs font-black text-amber-200 transition hover:bg-amber-300 hover:text-slate-950"
                   >
                     <Dices className="h-4 w-4" />
                     New name
                   </button>
                 </div>
+              )}
+
+              {joinNameError && (
+                <p className="mt-2 rounded-xl border border-rose-300/35 bg-rose-400/10 px-3 py-2 text-xs font-bold text-rose-200">
+                  {joinNameError}
+                </p>
               )}
 
               <p className="mt-2 text-xs text-slate-400">
@@ -414,9 +485,18 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
 
       <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-4 px-4 py-5">
         {errorMsg && (
-          <div className="rounded-2xl border border-amber-300/40 bg-amber-300/10 p-4 text-center text-sm font-bold text-amber-100">
-            <Lock className="mx-auto mb-2 h-6 w-6 text-amber-300" />
-            {errorMsg}
+          <div className="space-y-3 rounded-2xl border border-amber-300/40 bg-amber-300/10 p-4 text-center text-sm font-bold text-amber-100">
+            <Lock className="mx-auto h-6 w-6 text-amber-300" />
+            <p>{errorMsg}</p>
+            {!partyState?.me && (
+              <Button
+                type="button"
+                onClick={handleRejoinWithDifferentName}
+                className={`h-10 bg-cyan-300 px-4 text-xs font-black text-slate-950 ${H}`}
+              >
+                Choose a different name
+              </Button>
+            )}
           </div>
         )}
 
