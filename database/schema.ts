@@ -176,7 +176,7 @@ export const quizSession = sqliteTable(
     playMode: text("play_mode").notNull().default("classic"),
     // Short 4-char uppercase join code for active Audience Party sessions (e.g. 'K7MP')
     joinCode: text("join_code"),
-    // JSON-serialized PartyConfig (scoringStyle, nameMode, speedWindowSeconds)
+    // JSON-serialized PartyConfig (scoringStyle, nameMode, speedWindowSeconds, questionTimerSeconds)
     partyConfigJson: text("party_config_json"),
     blueTeamName: text("blue_team_name").notNull().default("Blue Team"),
     redTeamName: text("red_team_name").notNull().default("Red Team"),

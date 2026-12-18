@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import type { Route } from "./+types/sessions.$id.remote";
+import { PartyTimerReadout, usePartyTimeRemaining } from "../components/PartyTimer";
 import type { AuthEnv } from "../lib/auth.server";
 import { requireUser } from "../lib/guards.server";
 import { getQuizById } from "../lib/quizzes.server";
@@ -37,7 +38,7 @@ import type {
   RoomPresence,
   RoomToClientMessage,
 } from "../lib/realtime";
-import { Action, Button, H, Progress } from "../components/quizspark-ui";
+import { Action, Button, H, Progress, TooltipButton } from "../components/quizspark-ui";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [
@@ -112,6 +113,10 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
   });
   const [showHostSpoiler, setShowHostSpoiler] = useState(true);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const timerSecondsRemaining = usePartyTimeRemaining(
+    partyState?.phase === "voting" ? partyState.config.questionTimerSeconds : null,
+    partyState?.questionOpenedAt ?? null,
+  );
 
   const wsRef = useRef<WebSocket | null>(null);
 
@@ -240,7 +245,7 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
     const activePlayerBase = ps ? Math.max(ps.connectedPlayerCount, ps.playerCount) : 0;
 
     return (
-      <main className="flex min-h-screen flex-col bg-[#07111f] text-white">
+      <main className="flex min-h-screen min-h-[100dvh] flex-col bg-[#07111f] text-white">
         <header className="sticky top-0 z-30 border-b border-white/10 bg-[#07111f]/95 px-4 py-3 backdrop-blur md:px-6">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <Link
@@ -345,6 +350,14 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
                     <h1 className="mt-2 text-xl font-black leading-snug text-white md:text-2xl">
                       {q.text}
                     </h1>
+                    {ps.phase === "voting" && timerSecondsRemaining !== null && (
+                      <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-950/50 px-3 py-2">
+                        <span className="text-xs font-black uppercase tracking-wide text-slate-300">
+                          Time remaining
+                        </span>
+                        <PartyTimerReadout remainingSeconds={timerSecondsRemaining} />
+                      </div>
+                    )}
                     {showHostSpoiler && q.explanation && (
                       <p className="mt-3 rounded-xl border border-emerald-300/20 bg-emerald-300/5 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100 md:text-sm">
                         <span className="font-black uppercase tracking-wider text-emerald-300">
@@ -576,17 +589,18 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
                         </span>
                         <div className="flex shrink-0 items-center gap-2">
                           <span className="font-bold text-cyan-200">{p.score}</span>
-                          <button
+                          <TooltipButton
                             type="button"
                             onClick={() =>
                               sendPartyCommand({ action: "kickPlayer", playerId: p.id })
                             }
-                            title={`Remove ${p.name}`}
                             aria-label={`Remove ${p.name}`}
                             className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-rose-300/30 text-rose-200 hover:bg-rose-400 hover:text-slate-950"
+                            tooltip={`Remove ${p.name}`}
+                            align="right"
                           >
                             <X className="h-3.5 w-3.5" />
-                          </button>
+                          </TooltipButton>
                         </div>
                       </div>
                     ))}
@@ -616,7 +630,7 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
   const redoDisabled = !stageConnected || roomState.paused || roomState.futureCount <= 0;
 
   return (
-    <main className="flex min-h-screen flex-col bg-[#07111f] text-white">
+    <main className="flex min-h-screen min-h-[100dvh] flex-col bg-[#07111f] text-white">
       {/* Clean top bar (no Stage button, spacious for phone & iPad) */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#07111f]/95 px-4 py-3 backdrop-blur md:px-6">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
@@ -659,7 +673,7 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
       </header>
 
       {/* Responsive Phone (1-col) & iPad/Tablet (2-col) workspace */}
-      <div className="mx-auto grid w-full max-w-5xl flex-1 gap-4 px-4 py-4 pb-28 md:grid-cols-[minmax(0,1fr)_310px] md:items-start md:gap-6 md:px-6 md:py-6 md:pb-8 lg:grid-cols-[minmax(0,1.25fr)_340px]">
+      <div className="mx-auto grid w-full max-w-5xl flex-1 gap-4 px-4 py-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:grid-cols-[minmax(0,1fr)_310px] md:items-start md:gap-6 md:px-6 md:py-6 md:pb-8 lg:grid-cols-[minmax(0,1.25fr)_340px]">
         {/* Primary interactive column (left on iPad, main on phone) */}
         <div className="flex flex-col gap-4">
           {!stageConnected && wsStatus === "open" && (
@@ -964,34 +978,38 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
       </div>
 
       {/* Phone-only sticky bottom presenter control bar (< md) */}
-      <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#07111f]/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+      <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#07111f]/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         <div className="mx-auto grid max-w-2xl grid-cols-3 gap-2.5">
           <button
             type="button"
             disabled={undoDisabled}
             onClick={() => sendCommand({ action: "undo" })}
-            className="flex h-12 cursor-pointer touch-manipulation items-center justify-center gap-1.5 rounded-xl border border-amber-300/30 bg-amber-300/10 text-sm font-black text-amber-200 transition hover:bg-amber-300 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-35"
+            className="flex h-11 min-w-0 cursor-pointer touch-manipulation items-center justify-center gap-1 rounded-xl border border-amber-300/30 bg-amber-300/10 px-1 text-xs font-black text-amber-200 transition hover:bg-amber-300 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-35"
           >
-            <Undo2 className="h-4 w-4" />
-            Undo{roomState.historyCount > 0 ? ` (${roomState.historyCount})` : ""}
+            <Undo2 className="h-4 w-4 shrink-0" />
+            <span className="truncate">Undo</span>
           </button>
           <button
             type="button"
             disabled={redoDisabled}
             onClick={() => sendCommand({ action: "redo" })}
-            className="flex h-12 cursor-pointer touch-manipulation items-center justify-center gap-1.5 rounded-xl border border-amber-300/30 bg-amber-300/10 text-sm font-black text-amber-200 transition hover:bg-amber-300 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-35"
+            className="flex h-11 min-w-0 cursor-pointer touch-manipulation items-center justify-center gap-1 rounded-xl border border-amber-300/30 bg-amber-300/10 px-1 text-xs font-black text-amber-200 transition hover:bg-amber-300 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-35"
           >
-            <Redo2 className="h-4 w-4" />
-            Redo{roomState.futureCount > 0 ? ` (${roomState.futureCount})` : ""}
+            <Redo2 className="h-4 w-4 shrink-0" />
+            <span className="truncate">Redo</span>
           </button>
           <button
             type="button"
             disabled={!stageConnected}
             onClick={() => sendCommand({ action: "togglePause" })}
-            className="flex h-12 cursor-pointer touch-manipulation items-center justify-center gap-1.5 rounded-xl border border-cyan-300/30 bg-cyan-300/10 text-sm font-black text-cyan-100 transition hover:bg-cyan-300 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-35"
+            className="flex h-11 min-w-0 cursor-pointer touch-manipulation items-center justify-center gap-1 rounded-xl border border-cyan-300/30 bg-cyan-300/10 px-1 text-xs font-black text-cyan-100 transition hover:bg-cyan-300 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-35"
           >
-            {roomState.paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-            {roomState.paused ? "Resume" : "Pause"}
+            {roomState.paused ? (
+              <Play className="h-4 w-4 shrink-0" />
+            ) : (
+              <Pause className="h-4 w-4 shrink-0" />
+            )}
+            <span className="truncate">{roomState.paused ? "Resume" : "Pause"}</span>
           </button>
         </div>
       </footer>

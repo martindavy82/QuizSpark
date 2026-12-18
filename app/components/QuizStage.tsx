@@ -29,6 +29,7 @@ import {
 import {
   DEFAULT_PARTY_CONFIG,
   normalizePartyConfig,
+  PARTY_QUESTION_TIMER_PRESETS,
   type PartyConfig,
   type PartyNameMode,
   type PartyScoringStyle,
@@ -75,6 +76,7 @@ import {
   Action,
   Button,
   Choice,
+  FullscreenToggle,
   H,
   Header,
   Message,
@@ -83,6 +85,7 @@ import {
   Progress,
   SettingsCogButton,
   Shell,
+  TooltipButton,
 } from "./quizspark-ui";
 import { PartyStageView } from "./PartyStageView";
 import { useQuizSettings } from "./SettingsModal";
@@ -1402,8 +1405,8 @@ export function QuizStage({
               <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
                 <h3 className="text-lg font-black text-cyan-200">Audience scoring</h3>
                 <p className="mt-1 text-sm text-slate-400">
-                  All questions are host-paced — you choose when to close voting and reveal the
-                  answer.
+                  With the timer off, you choose when to close voting. A selected timer closes
+                  voting automatically when it runs out.
                 </p>
                 <div className="mt-4 grid gap-3 md:grid-cols-2">
                   <button
@@ -1448,7 +1451,7 @@ export function QuizStage({
                 {partyConfig.scoringStyle === "speed" && (
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-900/60 px-4 py-3">
                     <span className="text-sm font-bold text-slate-300">
-                      Speed bonus window (voting still closes only when you tap Reveal):
+                      Speed bonus window; points use the time of each player's final answer:
                     </span>
                     <div className="flex items-center gap-2">
                       {[15, 20, 30].map((sec) => (
@@ -1470,6 +1473,33 @@ export function QuizStage({
                     </div>
                   </div>
                 )}
+              </section>
+
+              <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
+                <h3 className="text-lg font-black text-cyan-200">Question timer</h3>
+                <p className="mt-1 text-sm text-slate-400">
+                  Players can change their answer until time runs out. With the timer off, they can
+                  change it until you close voting.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {[null, ...PARTY_QUESTION_TIMER_PRESETS].map((seconds) => (
+                    <button
+                      key={seconds ?? "off"}
+                      type="button"
+                      aria-pressed={partyConfig.questionTimerSeconds === seconds}
+                      onClick={() =>
+                        setPartyConfig((c) => ({ ...c, questionTimerSeconds: seconds }))
+                      }
+                      className={`h-10 cursor-pointer rounded-lg border px-4 text-sm font-black transition ${
+                        partyConfig.questionTimerSeconds === seconds
+                          ? "border-amber-300 bg-amber-300 text-slate-950"
+                          : "border-white/15 bg-slate-950/60 text-slate-200 hover:border-cyan-300/50"
+                      }`}
+                    >
+                      {seconds === null ? "Off" : `${seconds}s`}
+                    </button>
+                  ))}
+                </div>
               </section>
 
               <section className="rounded-2xl border border-white/10 bg-slate-950/45 p-5">
@@ -1812,7 +1842,7 @@ export function QuizStage({
             </div>
             <div className="flex items-center gap-3">
               {isSignedIn && sessionId && (
-                <button
+                <TooltipButton
                   type="button"
                   onClick={() => setRemoteModalOpen(true)}
                   className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-black transition ${
@@ -1820,13 +1850,14 @@ export function QuizStage({
                       ? "border-emerald-300/50 bg-emerald-300/15 text-emerald-200 hover:bg-emerald-300 hover:text-slate-950"
                       : "border-cyan-300/30 bg-cyan-300/10 text-cyan-100 hover:bg-yellow-300 hover:text-slate-950"
                   }`}
-                  title="Control this live quiz from a second device signed into your account"
+                  tooltip="Control this live quiz from a second device signed into your account"
+                  align="right"
                 >
                   <Smartphone className="h-4 w-4" />
                   {controllerCount > 0
                     ? `Remote (${controllerCount})`
                     : "Remote"}
-                </button>
+                </TooltipButton>
               )}
               {isSignedIn && syncState !== "idle" && (
                 <span
@@ -1873,6 +1904,7 @@ export function QuizStage({
                   {backLabel}
                 </Action>
               )}
+              <FullscreenToggle />
               <SettingsCogButton
                 onClick={() => {
                   setPausedState(true);

@@ -35,10 +35,13 @@ import { playCorrectSound, playScoringSound, unlockAudio } from "../lib/sound.cl
 import {
   Action,
   Button,
+  FullscreenToggle,
   H,
   Progress,
   SettingsCogButton,
+  TooltipButton,
 } from "./quizspark-ui";
+import { PartyTimerReadout, usePartyTimeRemaining } from "./PartyTimer";
 import { useQuizSettings } from "./SettingsModal";
 
 const CHOICE_BADGES = [
@@ -86,6 +89,10 @@ export function PartyStageView({
   const [copiedJoinUrl, setCopiedJoinUrl] = useState(false);
   const [copiedRemoteUrl, setCopiedRemoteUrl] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const remainingSeconds = usePartyTimeRemaining(
+    partyState?.phase === "voting" ? partyState.config.questionTimerSeconds : null,
+    partyState?.questionOpenedAt ?? null,
+  );
 
   const wsRef = useRef<WebSocket | null>(null);
   const prevPhaseRef = useRef<PartyPhase | null>(null);
@@ -345,11 +352,12 @@ export function PartyStageView({
             </Button>
 
             {/* Compact persistent room code + QR trigger for latecomers */}
-            <button
+            <TooltipButton
               type="button"
               onClick={() => setJoinModalOpen(true)}
               className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-cyan-300/40 bg-cyan-300/15 px-3.5 text-sm font-black text-cyan-100 transition hover:bg-yellow-300 hover:text-slate-950"
-              title="Show join QR code"
+              tooltip="Show the QR code for players to join"
+              align="left"
             >
               <QrCode className="h-4 w-4" />
               <span>Join:</span>
@@ -357,7 +365,7 @@ export function PartyStageView({
               <span className="rounded-md bg-slate-950/50 px-2 py-0.5 text-xs">
                 {partyState?.playerCount ?? 0} in
               </span>
-            </button>
+            </TooltipButton>
           </div>
 
           <p className="hidden truncate text-sm font-black uppercase tracking-wider text-slate-300 lg:block">
@@ -365,7 +373,7 @@ export function PartyStageView({
           </p>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            <TooltipButton
               type="button"
               onClick={() => sendCommand({ action: "toggleLock" })}
               className={`inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-black transition ${
@@ -373,7 +381,10 @@ export function PartyStageView({
                   ? "border-amber-300/50 bg-amber-300/15 text-amber-200 hover:bg-amber-300 hover:text-slate-950"
                   : "border-white/15 bg-slate-900/80 text-slate-200 hover:border-cyan-300/50"
               }`}
-              title={partyState?.roomLocked ? "Unlock room" : "Lock room to new players"}
+              tooltip={
+                partyState?.roomLocked ? "Unlock the room" : "Lock the room to new players"
+              }
+              align="right"
             >
               {partyState?.roomLocked ? (
                 <>
@@ -384,16 +395,18 @@ export function PartyStageView({
                   <Unlock className="h-3.5 w-3.5" /> Open
                 </>
               )}
-            </button>
+            </TooltipButton>
 
-            <button
+            <TooltipButton
               type="button"
               onClick={() => setRemoteModalOpen(true)}
               className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-slate-900/80 px-3 text-xs font-black text-slate-200 transition hover:border-cyan-300/50 hover:bg-yellow-300 hover:text-slate-950"
+              tooltip="Control this Audience Party room from another device"
+              align="right"
             >
               <Smartphone className="h-3.5 w-3.5" />
               Remote{controllerCount > 0 ? ` (${controllerCount})` : ""}
-            </button>
+            </TooltipButton>
 
             <span
               className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-black ${
@@ -413,6 +426,7 @@ export function PartyStageView({
               )}
             </span>
 
+            <FullscreenToggle />
             <SettingsCogButton onClick={openSettings} />
           </div>
         </div>
@@ -539,15 +553,16 @@ export function PartyStageView({
                           }`}
                         />
                         <span>{p.name}</span>
-                        <button
+                        <TooltipButton
                           type="button"
                           onClick={() => sendCommand({ action: "kickPlayer", playerId: p.id })}
-                          title={`Remove ${p.name}`}
                           aria-label={`Remove ${p.name}`}
                           className="ml-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-400 hover:text-slate-950"
+                          tooltip={`Remove ${p.name}`}
+                          align="right"
                         >
                           <X className="h-3.5 w-3.5" />
-                        </button>
+                        </TooltipButton>
                       </motion.div>
                     ))}
                   </div>
@@ -595,9 +610,18 @@ export function PartyStageView({
                       <Users className="h-4 w-4" />
                       {partyState?.answeredCount ?? 0} / {activePlayerBase} answered
                     </span>
-                    <span className="rounded-xl border border-white/15 bg-slate-900/80 px-3.5 py-1.5 font-mono text-sm font-black text-slate-300">
-                      {elapsedSeconds}s
-                    </span>
+                    {partyState && partyState.config.questionTimerSeconds !== null ? (
+                      <PartyTimerReadout remainingSeconds={remainingSeconds} size="large" />
+                    ) : (
+                      <span className="inline-flex items-baseline gap-2 rounded-xl border border-white/15 bg-slate-900/80 px-4 py-2 text-slate-200">
+                        <span className="font-mono text-4xl font-black tabular-nums">
+                          {elapsedSeconds}
+                        </span>
+                        <span className="text-xs font-black uppercase tracking-wide">
+                          sec elapsed
+                        </span>
+                      </span>
+                    )}
                   </div>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300/40 bg-emerald-300/15 px-4 py-1.5 text-sm font-black text-emerald-200">
