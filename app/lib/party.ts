@@ -45,6 +45,138 @@ export type PartyRoundResult = {
 
 export type PartyRoundHistory = Record<string, Record<string, PartyRoundResult>>;
 
+export type PartyRedoSnapshot = {
+  phase: PartyPhase;
+  questionIndex: number;
+  questionOpenedAt: number | null;
+  questionElapsedMs: number | null;
+  paused: boolean;
+  roundHistoryFromIndex: number;
+  roundHistory: PartyRoundHistory;
+  currentVotes: Record<string, { choiceIndex: number; elapsedMs: number }>;
+  lastRoundResults: Record<string, PartyRoundResult>;
+  playerStats: Record<
+    string,
+    Pick<PartyPlayerSummary, "score" | "streak" | "correctCount">
+  >;
+};
+
+type PartyTimelineState = {
+  phase: PartyPhase;
+  questionIndex: number;
+  questionOpenedAt: number | null;
+  paused: boolean;
+  pausedAt: number | null;
+  currentVotes: Record<string, { choiceIndex: number; answeredAt: number }>;
+  lastRoundResults: Record<string, PartyRoundResult>;
+  roundHistory: PartyRoundHistory;
+  players: readonly Pick<
+    PartyPlayerSummary,
+    "id" | "score" | "streak" | "correctCount"
+  >[];
+};
+
+export function capturePartyRedoSnapshot(
+  state: PartyTimelineState,
+  roundHistoryFromIndex: number,
+  now = Date.now(),
+): PartyRedoSnapshot {
+  const openedAt = state.questionOpenedAt;
+  const referenceTime = state.paused ? (state.pausedAt ?? now) : now;
+  const questionElapsedMs =
+    state.phase === "voting" && openedAt !== null
+      ? Math.max(0, referenceTime - openedAt)
+      : null;
+
+  return {
+    phase: state.phase,
+    questionIndex: state.questionIndex,
+    questionOpenedAt: openedAt,
+    questionElapsedMs,
+    paused: state.phase === "voting" && state.paused,
+    roundHistoryFromIndex,
+    roundHistory: Object.fromEntries(
+      Object.entries(state.roundHistory)
+        .filter(([index]) => Number(index) >= roundHistoryFromIndex)
+        .map(([index, results]) => [index, { ...results }]),
+    ),
+    currentVotes: Object.fromEntries(
+      Object.entries(state.currentVotes).map(([playerId, vote]) => [
+        playerId,
+        {
+          choiceIndex: vote.choiceIndex,
+          elapsedMs: openedAt === null ? 0 : Math.max(0, vote.answeredAt - openedAt),
+        },
+      ]),
+    ),
+    lastRoundResults: { ...state.lastRoundResults },
+    playerStats: Object.fromEntries(
+      state.players.map((player) => [
+        player.id,
+        {
+          score: player.score,
+          streak: player.streak,
+          correctCount: player.correctCount,
+        },
+      ]),
+    ),
+  };
+}
+
+export function restorePartyRedoSnapshot(
+  snapshot: PartyRedoSnapshot,
+  currentPlayers: readonly Pick<PartyPlayerSummary, "id">[],
+  currentRoundHistory: PartyRoundHistory,
+  now = Date.now(),
+) {
+  const playerIds = new Set(currentPlayers.map((player) => player.id));
+  const roundHistory: PartyRoundHistory = Object.fromEntries(
+    Object.entries(currentRoundHistory)
+      .filter(([index]) => Number(index) < snapshot.roundHistoryFromIndex)
+      .map(([index, results]) => [
+        index,
+        Object.fromEntries(Object.entries(results).filter(([id]) => playerIds.has(id))),
+      ]),
+  );
+  for (const [index, results] of Object.entries(snapshot.roundHistory)) {
+    roundHistory[index] = Object.fromEntries(
+      Object.entries(results).filter(([id]) => playerIds.has(id)),
+    );
+  }
+
+  const questionOpenedAt =
+    snapshot.phase === "voting" && snapshot.questionElapsedMs !== null
+      ? now - snapshot.questionElapsedMs
+      : snapshot.questionOpenedAt;
+
+  return {
+    phase: snapshot.phase,
+    questionIndex: snapshot.questionIndex,
+    questionOpenedAt,
+    paused: snapshot.paused,
+    pausedAt: snapshot.paused ? now : null,
+    roundHistory,
+    currentVotes: Object.fromEntries(
+      Object.entries(snapshot.currentVotes)
+        .filter(([playerId]) => playerIds.has(playerId))
+        .map(([playerId, vote]) => [
+          playerId,
+          {
+            choiceIndex: vote.choiceIndex,
+            answeredAt:
+              questionOpenedAt === null ? now : questionOpenedAt + vote.elapsedMs,
+          },
+        ]),
+    ),
+    lastRoundResults: Object.fromEntries(
+      Object.entries(snapshot.lastRoundResults).filter(([playerId]) => playerIds.has(playerId)),
+    ),
+    playerStats: Object.fromEntries(
+      Object.entries(snapshot.playerStats).filter(([playerId]) => playerIds.has(playerId)),
+    ),
+  };
+}
+
 export type PartyLeaderboardEntry = {
   playerId: string;
   name: string;
@@ -92,6 +224,7 @@ export type PartyRoomState = {
   paused: boolean;
   pausedAt: number | null;
   canGoBack: boolean;
+  canRedo: boolean;
   roomLocked: boolean;
   playerCount: number;
   connectedPlayerCount: number;

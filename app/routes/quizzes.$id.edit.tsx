@@ -23,8 +23,8 @@ import { getActiveSessionForQuiz } from "../lib/sessions.server";
 import {
   blankQuestion,
   isLikelyDuplicate,
-  isQuizPlayable,
   questionProblems,
+  quizPlayabilityProblems,
   uid,
   type BankQuestion,
   type Quiz,
@@ -144,8 +144,12 @@ export default function EditQuiz({ loaderData }: Route.ComponentProps) {
 
   const validations = useMemo(() => questions.map(questionProblems), [questions]);
   const complete = validations.filter((x) => x.length === 0).length;
+  const playabilityProblems = useMemo(
+    () => quizPlayabilityProblems({ title, questions }),
+    [title, questions],
+  );
   const currentQuizSnapshot: Quiz = { ...quizMeta, title, description, questions };
-  const quizReady = isQuizPlayable(currentQuizSnapshot);
+  const quizReady = playabilityProblems.length === 0;
   const edited = questions[editIndex];
 
   const moveQuestion = (fromId: string, toId: string) => {
@@ -574,9 +578,19 @@ export default function EditQuiz({ loaderData }: Route.ComponentProps) {
                   Set up and play
                 </Primary>
                 {!quizReady && (
-                  <p className="mt-3 text-sm font-bold text-amber-200">
-                    Add a quiz title and at least two complete questions before playing this quiz.
-                  </p>
+                  <div
+                    id="playability-problems"
+                    role="status"
+                    aria-live="polite"
+                    className="mt-3 max-h-56 overflow-y-auto rounded-xl border border-amber-300/25 bg-amber-300/10 p-3 text-sm text-amber-100"
+                  >
+                    <p className="font-black">Fix these before you can play:</p>
+                    <ul className="mt-2 list-disc space-y-1 pl-5">
+                      {playabilityProblems.map((problem, index) => (
+                        <li key={`${index}-${problem}`}>{problem}</li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </div>
             </>

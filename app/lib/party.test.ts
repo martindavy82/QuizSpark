@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  capturePartyRedoSnapshot,
   calculatePartyPoints,
   generateJoinCode,
   generatePlayerName,
@@ -10,6 +11,7 @@ import {
   normalizePartyConfig,
   recalculatePartyPlayerStats,
   rankPartyPlayers,
+  restorePartyRedoSnapshot,
   sanitizePlayerName,
   type PartyPlayerSummary,
 } from "./party";
@@ -177,5 +179,88 @@ describe("party scoring & ranking", () => {
     expect(getPartyTimeRemainingSeconds(30, 1_000, 31_000)).toBe(0);
     expect(getPartyTimeRemainingSeconds(null, 1_000, 1_000)).toBeNull();
     expect(getPartyTimeRemainingSeconds(30, null, 1_000)).toBeNull();
+  });
+});
+
+describe("party undo and redo snapshots", () => {
+  it("restores the removed round and preserves elapsed voting time", () => {
+    const roundHistory = {
+      "0": { p1: { points: 10, correct: true } },
+      "1": { p1: { points: 15, correct: true } },
+      "2": { p1: { points: 20, correct: true } },
+    };
+    const player = { id: "p1", score: 45, streak: 3, correctCount: 3 };
+    const snapshot = capturePartyRedoSnapshot(
+      {
+        phase: "voting",
+        questionIndex: 2,
+        questionOpenedAt: 1_000,
+        paused: false,
+        pausedAt: null,
+        currentVotes: { p1: { choiceIndex: 1, answeredAt: 3_500 } },
+        lastRoundResults: {},
+        roundHistory,
+        players: [player],
+      },
+      2,
+      5_000,
+    );
+
+    expect(snapshot.roundHistory).toEqual({
+      "2": { p1: { points: 20, correct: true } },
+    });
+
+    const restored = restorePartyRedoSnapshot(
+      snapshot,
+      [{ id: "p1" }],
+      {
+        "0": { p1: { points: 10, correct: true } },
+        "1": { p1: { points: 15, correct: true } },
+      },
+      10_000,
+    );
+
+    expect(restored).toMatchObject({
+      phase: "voting",
+      questionIndex: 2,
+      questionOpenedAt: 6_000,
+      paused: false,
+      pausedAt: null,
+      roundHistory,
+      currentVotes: { p1: { choiceIndex: 1, answeredAt: 8_500 } },
+      playerStats: {
+        p1: {
+          score: player.score,
+          streak: player.streak,
+          correctCount: player.correctCount,
+        },
+      },
+    });
+  });
+
+  it("keeps a paused question paused when restoring it", () => {
+    const snapshot = capturePartyRedoSnapshot(
+      {
+        phase: "voting",
+        questionIndex: 1,
+        questionOpenedAt: 1_000,
+        paused: true,
+        pausedAt: 4_000,
+        currentVotes: {},
+        lastRoundResults: {},
+        roundHistory: {},
+        players: [],
+      },
+      1,
+      9_000,
+    );
+
+    expect(
+      restorePartyRedoSnapshot(snapshot, [], {}, 10_000),
+    ).toMatchObject({
+      questionOpenedAt: 7_000,
+      paused: true,
+      pausedAt: 10_000,
+    });
   });
 });

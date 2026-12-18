@@ -8,6 +8,11 @@ import type { AuthEnv } from "../lib/auth.server";
 import { requireAdmin } from "../lib/guards.server";
 import { getDb, schema } from "../lib/db.server";
 import { updateQuizSharing } from "../lib/quizzes.server";
+import { getAiQuizEnabled, setAiQuizEnabled } from "../lib/site-settings.server";
+import {
+  AI_QUIZ_DAILY_QUESTION_LIMIT,
+  AI_QUIZ_DAILY_REQUEST_LIMIT,
+} from "../lib/ai-quiz";
 import { formatEditedAt } from "../lib/quiz";
 import { Action, Header, Panel, Shell } from "../components/quizspark-ui";
 
@@ -29,7 +34,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const me = await requireAdmin(env as unknown as AuthEnv, request);
   const db = getDb(env.DB);
 
-  const [users, activity, quizUsage, sharedQuizzes, notices] = await Promise.all([
+  const [users, activity, quizUsage, sharedQuizzes, notices, aiQuizEnabled] = await Promise.all([
     db
       .select({
         id: schema.user.id,
@@ -78,6 +83,7 @@ export async function loader({ request }: Route.LoaderArgs) {
         acknowledgedAt: schema.adminNotice.acknowledgedAt,
       })
       .from(schema.adminNotice),
+    getAiQuizEnabled(env.DB),
   ]);
   const activityByUser = new Map(activity.map((row) => [row.userId, row.lastSignInAt]));
   const usageByUser = new Map(quizUsage.map((row) => [row.userId, row]));
@@ -94,6 +100,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       adminNotice: noticeByUser.get(u.id) ?? null,
     })),
     sharedQuizzes,
+    aiQuizEnabled,
   };
 }
 
@@ -102,6 +109,19 @@ export async function action({ request }: Route.ActionArgs) {
   const db = getDb(env.DB);
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "");
+
+  if (intent === "toggle-ai-quiz") {
+    const enabledValue = form.get("enabled");
+    if (enabledValue !== "true" && enabledValue !== "false") {
+      return { ok: false as const, message: "Invalid AI quiz setting." };
+    }
+    const enabled = enabledValue === "true";
+    await setAiQuizEnabled(env.DB, enabled, me.id);
+    return {
+      ok: true as const,
+      message: `AI quiz creation is now ${enabled ? "enabled for signed-in users" : "disabled"}.`,
+    };
+  }
 
   if (intent === "toggle-admin") {
     const userId = String(form.get("userId") ?? "");
@@ -272,7 +292,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function Admin({ loaderData, actionData }: Route.ComponentProps) {
-  const { currentUserId, users, sharedQuizzes } = loaderData;
+  const { currentUserId, users, sharedQuizzes, aiQuizEnabled } = loaderData;
   const nav = useNavigation();
   const busy = nav.state !== "idle";
 
@@ -320,6 +340,53 @@ export default function Admin({ loaderData, actionData }: Route.ComponentProps) 
           <p className="mt-1 text-sm font-bold text-slate-400">Public shared quizzes</p>
         </div>
       </div>
+
+      <Panel>
+        <h2 className="text-2xl font-black text-cyan-200">AI quiz creation</h2>
+        <p className="mt-2 text-sm text-slate-300">
+          This site-wide switch controls whether signed-in users can create AI quiz drafts. The
+          shared limits are {AI_QUIZ_DAILY_REQUEST_LIMIT} attempts or {AI_QUIZ_DAILY_QUESTION_LIMIT}{" "}
+          requested questions per day. Cloudflare Workers Free includes 10,000 Neurons per account each day,
+          resetting at 00:00 UTC. On a paid plan, usage beyond the free allowance may be billed,
+          and this app cannot see AI use by other services on the account.
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          <p
+            className={`font-black ${aiQuizEnabled ? "text-emerald-300" : "text-slate-400"}`}
+            role="status"
+          >
+            Currently {aiQuizEnabled ? "enabled" : "disabled"}
+          </p>
+          <Form
+            method="post"
+            onSubmit={(event) => {
+              if (
+                !aiQuizEnabled &&
+                !window.confirm(
+                  "Enable AI quiz creation for all signed-in users? Cloudflare Workers AI usage may be billable depending on your account plan and other account usage.",
+                )
+              ) {
+                event.preventDefault();
+              }
+            }}
+          >
+            <input type="hidden" name="intent" value="toggle-ai-quiz" />
+            <input type="hidden" name="enabled" value={String(!aiQuizEnabled)} />
+            <button
+              type="submit"
+              disabled={busy}
+              aria-pressed={aiQuizEnabled}
+              className={`rounded-xl border px-4 py-2 text-sm font-black disabled:opacity-50 ${
+                aiQuizEnabled
+                  ? "border-rose-300/30 bg-rose-300/10 text-rose-200 hover:bg-rose-300/20"
+                  : "border-emerald-300/30 bg-emerald-300/10 text-emerald-200 hover:bg-emerald-300/20"
+              }`}
+            >
+              {aiQuizEnabled ? "Disable AI quiz creation" : "Enable AI quiz creation"}
+            </button>
+          </Form>
+        </div>
+      </Panel>
 
       <Panel>
         <h2 className="flex items-center gap-2 text-2xl font-black text-cyan-200">

@@ -305,12 +305,29 @@ export function questionProblems(q: Pick<QuizQuestion, "text" | "choices" | "cor
   return issues;
 }
 
+export function quizPlayabilityProblems(quiz: Pick<Quiz, "title" | "questions">): string[] {
+  const issues: string[] = [];
+  if (!quiz.title.trim()) issues.push("Add a quiz title.");
+  if (quiz.questions.length < 2) {
+    issues.push(`Add at least two questions (currently ${quiz.questions.length}).`);
+  }
+
+  quiz.questions.forEach((question, index) => {
+    const problems = questionProblems(question).map((problem) =>
+      problem === "Choose the correct answer"
+        ? "Mark the correct answer by clicking its letter"
+        : problem,
+    );
+    if (problems.length > 0) {
+      issues.push(`Question ${index + 1}: ${problems.join("; ")}.`);
+    }
+  });
+
+  return issues;
+}
+
 export function isQuizPlayable(quiz: Pick<Quiz, "title" | "questions">): boolean {
-  return Boolean(
-    quiz.title.trim() &&
-      quiz.questions.length >= 2 &&
-      quiz.questions.every((q) => questionProblems(q).length === 0),
-  );
+  return quizPlayabilityProblems(quiz).length === 0;
 }
 
 export function normalizeBankText(value: unknown): string {

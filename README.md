@@ -10,6 +10,7 @@ QuizSpark is a team-based quiz creation, sharing, and presentation web applicati
 
 - **Cloud Accounts & Open Self-Signup (Better Auth):** Sign up with email + password (with email verification and password reset) or **Continue with Google**. Google users can also add a custom backup password under **Account → Sign-in methods & password** (`/account#password`) to sign in on shared presenter PCs without logging into Google (Google sign-in keeps working too). Every new account starts with the classic 3-question **Assembly Quiz**.
 - **Personal Cloud Quiz Library (Cloudflare D1 + Drizzle ORM):** Create, search, sort, edit, duplicate, delete (with undo), and debounced auto-save quizzes to D1.
+- **AI Quiz Drafts (Cloudflare Workers AI):** Generate editable private quiz drafts from a topic. Disabled by default and controlled by an admin-only site-wide switch; shared daily limits are 50 generation attempts or 500 requested questions across all users. Cloudflare's free Workers AI allowance is account-wide; paid-plan usage beyond it may be billed, and other account workloads share the same allowance.
 - **Full Desktop JSON Compatibility:** Import existing QuizSpark `.quiz.json` (v1 & v2), full library backups (`quiz-show-library`), and question-bank backups (`quiz-show-question-bank`), and export back to JSON at any time.
 - **Reusable Question Bank:** Cloud-saved per-user bank with duplicate wording protection, category filtering, search, sort, inline editing, undo delete, and JSON backup/restore.
 - **Shared & Public Quizzes (`/explore` & `/share/:slug`):** Share any completed quiz as **Unlisted** (anyone with link) or **Public** (listed in the community catalog). Anyone can play shared quizzes directly, and signed-in hosts can copy one into their own library to customise.
@@ -25,7 +26,7 @@ QuizSpark is a team-based quiz creation, sharing, and presentation web applicati
 ## Stack
 
 - **Frontend / SSR:** React 19 · React Router v8 (framework mode, SSR) · Vite 8 · Tailwind CSS v4 · Framer Motion · Lucide Icons · TypeScript
-- **Cloudflare Platform:** Cloudflare Workers (`@cloudflare/vite-plugin`) · Cloudflare D1 (SQLite) · Cloudflare Durable Objects (`QuizRoom`, SQLite-backed Hibernatable WebSockets)
+- **Cloudflare Platform:** Cloudflare Workers (`@cloudflare/vite-plugin`) · Cloudflare Workers AI · Cloudflare D1 (SQLite) · Cloudflare Durable Objects (`QuizRoom`, SQLite-backed Hibernatable WebSockets)
 - **Database & Auth:** Drizzle ORM + Drizzle Kit · Better Auth · Resend (transactional email) · optional Cloudflare Turnstile
 
 ---

@@ -85,6 +85,11 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
               across devices.
             </li>
             <li>
+              If you use AI quiz creation, to send your topic, audience, difficulty, and question
+              count to Cloudflare Workers AI and save the generated quiz as a private draft in your
+              library.
+            </li>
+            <li>
               To display your chosen display name as the author on quizzes you explicitly choose to
               share as Unlisted or Public.
             </li>
@@ -102,7 +107,8 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
             Europe region) for hosting and database storage, uses <strong>Resend</strong> to deliver
             verification and password-reset emails, and optionally uses{" "}
             <strong>Google OAuth</strong> (only if you choose “Continue with Google”) and{" "}
-            <strong>Cloudflare Turnstile</strong> for bot protection.
+            <strong>Cloudflare Turnstile</strong> for bot protection. AI quiz requests are processed
+            by <strong>Cloudflare Workers AI</strong>.
           </p>
         </section>
 
