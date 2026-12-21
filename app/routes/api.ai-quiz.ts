@@ -99,7 +99,7 @@ export async function action({ request }: Route.ActionArgs) {
     );
   }
 
-  let quizInput;
+  let quizInput: ReturnType<typeof parseAiQuizOutput>;
   try {
     const modelResponse =
       typeof result === "string"
@@ -120,7 +120,10 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   try {
-    const quiz = await createQuiz(env.DB, user.id, quizInput);
+    const quiz = await createQuiz(env.DB, user.id, {
+      ...quizInput,
+      title: quizRequest.topic,
+    });
     return Response.json({ quiz }, { status: 201 });
   } catch (error) {
     console.error("Could not save an AI-generated quiz draft.", error);

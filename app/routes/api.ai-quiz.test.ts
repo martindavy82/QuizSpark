@@ -82,10 +82,10 @@ describe("AI quiz generation endpoint", () => {
     });
   });
 
-  it("accepts a model response returned as a JSON string", async () => {
+  it("uses the entered topic as the saved quiz title", async () => {
     mocks.aiRun.mockResolvedValue(
       JSON.stringify({
-        title: "Christmas",
+        title: "A festive family quiz",
         description: "A short Christmas quiz.",
         questions: Array.from({ length: 5 }, (_, index) => ({
           category: "Traditions",
@@ -104,5 +104,13 @@ describe("AI quiz generation endpoint", () => {
 
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ quiz: { id: "quiz-1" } });
+    expect(mocks.createQuiz).toHaveBeenCalledWith(
+      expect.anything(),
+      "user-1",
+      expect.objectContaining({
+        title: "Christmas",
+        description: "A short Christmas quiz.",
+      }),
+    );
   });
 });

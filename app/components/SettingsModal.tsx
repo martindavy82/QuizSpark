@@ -139,12 +139,12 @@ export function SettingsProvider({
       {open && (
         <div className="fixed inset-0 z-[70] grid place-items-center bg-slate-950/90 p-5">
           <div
-            className="w-full max-w-3xl overflow-hidden rounded-3xl border border-cyan-300/25 bg-slate-900 text-white shadow-[0_0_70px_rgba(34,211,238,.12)]"
+            className="flex max-h-[calc(100dvh-2.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-cyan-300/25 bg-slate-900 text-white shadow-[0_0_70px_rgba(34,211,238,.12)]"
             role="dialog"
             aria-modal="true"
             aria-labelledby="settings-about-title"
           >
-            <div className="flex items-center justify-between gap-4 border-b border-white/10 p-5">
+            <div className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 p-5">
               <div>
                 <p className="text-sm font-black uppercase tracking-widest text-cyan-300">
                   QuizSpark
@@ -163,7 +163,7 @@ export function SettingsProvider({
               </button>
             </div>
 
-            <div className="flex gap-2 border-b border-white/10 px-5 pt-4">
+            <div className="flex shrink-0 gap-2 border-b border-white/10 px-5 pt-4">
               <button
                 type="button"
                 onClick={() => setTab("settings")}
@@ -188,7 +188,7 @@ export function SettingsProvider({
               </button>
             </div>
 
-            <div className="min-h-96 p-6">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6">
               {tab === "settings" ? (
                 <div className="space-y-6">
                   {showAudioSettings && (

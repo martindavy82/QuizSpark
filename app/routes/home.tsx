@@ -909,13 +909,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               </div>
 
               <p className="rounded-xl border border-cyan-300/20 bg-cyan-300/5 p-3 text-sm text-slate-300">
-                QuizSpark allows {AI_QUIZ_DAILY_REQUEST_LIMIT} AI attempts or{" "}
-                {AI_QUIZ_DAILY_QUESTION_LIMIT} requested questions per day, shared across all
-                users. These
-                limits and Cloudflare’s 10,000-Neuron daily free allowance reset at 00:00 UTC. On a
-                paid Workers plan, usage beyond the free allowance may be billed; QuizSpark cannot
-                see AI use by other services on your Cloudflare account. Generated answers can be
-                wrong, so check the private draft before playing or sharing it.
+                AI-created quizzes are saved as private drafts. Please check the questions and answers
+                before playing or sharing; AI can make mistakes. Daily limit:{" "}
+                {AI_QUIZ_DAILY_REQUEST_LIMIT} attempts or {AI_QUIZ_DAILY_QUESTION_LIMIT} requested
+                questions, shared across all users.
               </p>
 
               {aiError && (

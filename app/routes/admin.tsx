@@ -344,11 +344,13 @@ export default function Admin({ loaderData, actionData }: Route.ComponentProps) 
       <Panel>
         <h2 className="text-2xl font-black text-cyan-200">AI quiz creation</h2>
         <p className="mt-2 text-sm text-slate-300">
-          This site-wide switch controls whether signed-in users can create AI quiz drafts. The
-          shared limits are {AI_QUIZ_DAILY_REQUEST_LIMIT} attempts or {AI_QUIZ_DAILY_QUESTION_LIMIT}{" "}
-          requested questions per day. Cloudflare Workers Free includes 10,000 Neurons per account each day,
-          resetting at 00:00 UTC. On a paid plan, usage beyond the free allowance may be billed,
-          and this app cannot see AI use by other services on the account.
+          This site-wide switch controls whether signed-in users can create AI quiz drafts. QuizSpark
+          enforces a shared limit of {AI_QUIZ_DAILY_REQUEST_LIMIT} attempts or{" "}
+          {AI_QUIZ_DAILY_QUESTION_LIMIT} requested questions per UTC day across all users. Cloudflare's
+          10,000-Neuron free allowance is shared across the account and resets at 00:00 UTC; usage by
+          other services counts toward it, but QuizSpark cannot see that usage. Workers AI requests
+          stop on Workers Free when the allowance is used up. On Workers Paid, usage above the allowance
+          is currently billed at $0.011 per 1,000 Neurons.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-4">
           <p

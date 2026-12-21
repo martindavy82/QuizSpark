@@ -1,8 +1,11 @@
+import { env } from "cloudflare:workers";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { ArrowRight, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Users } from "lucide-react";
 
 import type { Route } from "./+types/join";
+import type { AuthEnv } from "../lib/auth.server";
+import { getAppUser } from "../lib/guards.server";
 import { normalizeJoinCode } from "../lib/party";
 import { Button, H } from "../components/quizspark-ui";
 
@@ -16,7 +19,12 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-export default function JoinCodeEntry() {
+export async function loader({ request }: Route.LoaderArgs) {
+  const user = await getAppUser(env as unknown as AuthEnv, request);
+  return { user };
+}
+
+export default function JoinCodeEntry({ loaderData }: Route.ComponentProps) {
   const navigate = useNavigate();
   const [code, setCode] = useState("");
   const [checking, setChecking] = useState(false);
@@ -55,8 +63,8 @@ export default function JoinCodeEntry() {
             to="/"
             className="inline-flex items-center gap-2 rounded-full border border-cyan-300/30 bg-cyan-300/10 px-4 py-1.5 text-xs font-black uppercase tracking-widest text-cyan-200 transition hover:bg-cyan-300/20"
           >
-            <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-            QuizSpark Party
+            <ArrowLeft className="h-3.5 w-3.5" />
+            {loaderData.user ? "Back to QuizSpark Library" : "Back to QuizSpark"}
           </Link>
           <h1 className="mt-4 text-4xl font-black tracking-tight text-white">Join a live quiz</h1>
           <p className="mt-2 text-sm text-slate-300">
@@ -117,12 +125,6 @@ export default function JoinCodeEntry() {
           </Button>
         </form>
 
-        <p className="text-center text-xs text-slate-400">
-          Hosting a quiz?{" "}
-          <Link to="/" className="font-bold text-cyan-300 underline-offset-2 hover:underline">
-            Go to QuizSpark
-          </Link>
-        </p>
       </div>
     </main>
   );

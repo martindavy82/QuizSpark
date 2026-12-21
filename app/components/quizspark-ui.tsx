@@ -403,7 +403,7 @@ export function TopBar({
             Shared quizzes
           </Link>
         </Tooltip>
-        <Tooltip tooltip="Join a live quiz by entering the room code given by its host.">
+        <Tooltip tooltip="Enter the 4-character room code from the host to join a live quiz. No account needed.">
           <Link to="/join" className={linkCls(pathname.startsWith("/join"))}>
             <Users className="h-4 w-4" />
             Join room
