@@ -1,6 +1,6 @@
 import { questionProblems, uid, type NormalizedQuizInput, type QuizQuestion } from "./quiz";
 
-export const AI_QUIZ_MODEL = "@cf/meta/llama-3.1-8b-instruct";
+export const AI_QUIZ_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 export const AI_QUIZ_DAILY_REQUEST_LIMIT = 50;
 export const AI_QUIZ_DAILY_QUESTION_LIMIT = 500;
 export const AI_QUIZ_MAX_QUESTIONS = 20;
@@ -91,7 +91,7 @@ export function buildAiQuizMessages(request: AiQuizRequest) {
 
 export function buildAiQuizResponseFormat(questionCount: number) {
   return {
-    type: "json_schema",
+    type: "json_schema" as const,
     json_schema: {
       type: "object",
       additionalProperties: false,

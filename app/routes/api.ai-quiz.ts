@@ -80,23 +80,42 @@ export async function action({ request }: Route.ActionArgs) {
     );
   }
 
-  let quizInput;
+  let result;
   try {
-    const result = await env.AI.run(AI_QUIZ_MODEL, {
+    result = await env.AI.run(AI_QUIZ_MODEL, {
       messages: buildAiQuizMessages(quizRequest),
       response_format: buildAiQuizResponseFormat(quizRequest.questionCount),
       max_tokens: getAiQuizMaxTokens(quizRequest.questionCount),
       temperature: 0.6,
     });
-    quizInput = parseAiQuizOutput(result.response, quizRequest.questionCount);
   } catch (error) {
     console.error("Workers AI quiz generation failed.", error);
     return Response.json(
       {
         error:
-          "AI couldn't create a quiz just now. Its shared daily allowance may be exhausted; it resets at 00:00 UTC.",
+          "QuizSpark couldn't reach its AI service just now. This may be a temporary service or account allowance issue. Please try again later.",
       },
       { status: 503 },
+    );
+  }
+
+  let quizInput;
+  try {
+    const modelResponse =
+      typeof result === "string"
+        ? result
+        : result && typeof result === "object" && "response" in result
+          ? result.response
+          : undefined;
+    quizInput = parseAiQuizOutput(modelResponse, quizRequest.questionCount);
+  } catch (error) {
+    console.error("Workers AI returned an unusable quiz response.", error);
+    return Response.json(
+      {
+        error:
+          "The AI returned a quiz QuizSpark couldn't use, so no draft was saved. Please try again later.",
+      },
+      { status: 502 },
     );
   }
 
