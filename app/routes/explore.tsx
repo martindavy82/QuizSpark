@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Copy, Globe, Play } from "lucide-react";
+import { Copy, Eye, Globe, Play } from "lucide-react";
 
 import type { Route } from "./+types/explore";
 import type { AuthEnv } from "../lib/auth.server";
@@ -161,11 +161,7 @@ export default function Explore({ loaderData }: Route.ComponentProps) {
             <Card key={q.id} className="border-white/10 bg-slate-900/85 text-white">
               <CardContent className="p-6">
                 <p className="text-xs font-black uppercase text-cyan-300">By {q.authorName}</p>
-                <Link to={`/share/${q.shareSlug}`}>
-                  <h2 className="mt-2 text-2xl font-black transition hover:text-cyan-300">
-                    {q.title}
-                  </h2>
-                </Link>
+                <h2 className="mt-2 text-2xl font-black">{q.title}</h2>
                 <p className="mt-2 min-h-12 text-slate-400">
                   {q.description || "No description provided."}
                 </p>
@@ -187,6 +183,16 @@ export default function Explore({ loaderData }: Route.ComponentProps) {
                     {q.playCount} plays · {q.cloneCount} copies
                   </span>
                 </div>
+                <Link to={`/share/${q.shareSlug}`} className="mt-5 block">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={`w-full border-cyan-300/30 bg-cyan-300/10 text-cyan-100 ${H}`}
+                  >
+                    <Eye className="mr-2 h-4 w-4" />
+                    Preview questions
+                  </Button>
+                </Link>
                 <div className="mt-5 grid grid-cols-2 gap-3">
                   <Button
                     type="button"

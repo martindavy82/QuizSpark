@@ -208,7 +208,7 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
 
       <Header
         title="Your account"
-        subtitle="Manage your profile and sign-in methods for accessing QuizSpark from any device."
+        subtitle="Manage your profile and sign-in methods so you can access your QuizSpark library from any device."
       />
 
       <Panel>

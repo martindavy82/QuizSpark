@@ -117,23 +117,9 @@ export default function SharedQuizDetail({ loaderData }: Route.ComponentProps) {
           </div>
         )}
 
-        <div className="grid gap-3 text-sm text-slate-400 sm:grid-cols-3">
-          <div className="rounded-xl border border-white/10 bg-slate-950/50 p-4">
-            <p className="text-xs font-black uppercase text-cyan-300">Default scoring</p>
-            <p className="mt-1 font-bold text-white">
-              {quiz.scoringMode === "mystery" ? "Mystery tiles" : "Standard (1 pt)"}
-            </p>
-          </div>
-          <div className="rounded-xl border border-white/10 bg-slate-950/50 p-4">
-            <p className="text-xs font-black uppercase text-cyan-300">Keep Trying</p>
-            <p className="mt-1 font-bold text-white">
-              {quiz.wrongMode === "keep" ? "On (decisive finale)" : "Off (one chance)"}
-            </p>
-          </div>
-          <div className="rounded-xl border border-white/10 bg-slate-950/50 p-4">
-            <p className="text-xs font-black uppercase text-cyan-300">Last updated</p>
-            <p className="mt-1 font-bold text-white">{formatEditedAt(quiz.editedAt)}</p>
-          </div>
+        <div className="text-sm text-slate-400">
+          <span className="font-bold text-slate-300">Last updated:</span>{" "}
+          {formatEditedAt(quiz.editedAt)}
         </div>
 
         <div className="flex flex-wrap gap-3 pt-2">
@@ -175,6 +161,82 @@ export default function SharedQuizDetail({ loaderData }: Route.ComponentProps) {
           </Action>
         </div>
       </Panel>
+
+      <section className="mt-8" aria-labelledby="shared-quiz-questions-title">
+        <div>
+          <h2 id="shared-quiz-questions-title" className="text-2xl font-black text-white">
+            Questions and answers
+          </h2>
+          <p className="mt-2 text-sm text-slate-400">
+            This is a read-only preview. Open each answer to reveal the correct choice and
+            explanation.
+          </p>
+        </div>
+
+        <ol className="mt-5 space-y-4">
+          {quiz.questions.map((question, questionIndex) => {
+            const correctChoiceIndex = question.correctChoiceIndex;
+            const hasCorrectChoice =
+              correctChoiceIndex !== null &&
+              Number.isInteger(correctChoiceIndex) &&
+              correctChoiceIndex >= 0 &&
+              correctChoiceIndex < question.choices.length;
+
+            return (
+              <li
+                key={question.id}
+                className="rounded-2xl border border-white/10 bg-slate-900/75 p-5"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-black uppercase tracking-wide text-cyan-300">
+                    Question {questionIndex + 1}
+                  </span>
+                  {question.category.trim() && (
+                    <span className="rounded-md border border-white/10 px-2 py-0.5 text-xs text-slate-400">
+                      {question.category}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-2 text-lg font-bold text-white">{question.text}</p>
+
+                <ol className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {question.choices.map((choice, choiceIndex) => (
+                    <li
+                      key={`${question.id}-choice-${choiceIndex}`}
+                      className="flex gap-2 rounded-xl border border-white/10 bg-slate-950/50 p-3 text-slate-200"
+                    >
+                      <span className="font-black text-cyan-300">
+                        {String.fromCharCode(65 + choiceIndex)}.
+                      </span>
+                      <span>{choice}</span>
+                    </li>
+                  ))}
+                </ol>
+
+                <details className="mt-4 border-t border-white/10 pt-3">
+                  <summary className="cursor-pointer font-bold text-cyan-200 hover:text-cyan-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300">
+                    Show answer
+                  </summary>
+                  <div className="mt-3 rounded-xl border border-emerald-300/20 bg-emerald-300/5 p-3 text-sm">
+                    {hasCorrectChoice ? (
+                      <p className="font-bold text-emerald-200">
+                        Correct answer: {question.choices[correctChoiceIndex]}
+                      </p>
+                    ) : (
+                      <p className="font-bold text-slate-300">
+                        No correct answer has been set for this question.
+                      </p>
+                    )}
+                    {question.explanation && (
+                      <p className="mt-2 text-slate-300">{question.explanation}</p>
+                    )}
+                  </div>
+                </details>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
     </Shell>
   );
 }

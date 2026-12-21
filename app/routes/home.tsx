@@ -52,6 +52,8 @@ import {
   Primary,
   Shell,
   TopBar,
+  Tooltip,
+  TooltipButton,
 } from "../components/quizspark-ui";
 import { useQuizSettings } from "../components/SettingsModal";
 import { ShareModal } from "../components/ShareModal";
@@ -530,6 +532,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         subtitle="Create, find, sort, edit, share, import, export or play any saved quiz."
       />
 
+      <p className="mt-3 max-w-3xl rounded-xl border border-cyan-300/20 bg-cyan-300/5 px-4 py-3 text-sm text-cyan-100">
+        Your library is saved online to your QuizSpark account. Sign in on the web or desktop to
+        access it. If you use Google to sign in, your quizzes are still stored by QuizSpark, not in
+        Google Drive.
+      </p>
+
       {activeSessions.length > 0 && (
         <section className="mt-6 rounded-3xl border-2 border-emerald-300/35 bg-emerald-300/10 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -577,26 +585,28 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                       Resume stage
                     </Button>
                   </Link>
-                  <Link to={`/sessions/${encodeURIComponent(s.id)}/remote`}>
-                    <Action
-                      type="button"
-                      className="h-10"
-                      title="Control this live quiz from your phone or iPad"
+                  <Tooltip
+                    tooltip="Use your phone or iPad to control this game while it is being presented."
+                    align="right"
+                  >
+                    <Link
+                      to={`/sessions/${encodeURIComponent(s.id)}/remote`}
+                      className={`inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/10 bg-transparent px-4 py-2 font-bold text-white ${H}`}
                     >
                       <Smartphone className="mr-1.5 h-4 w-4" />
                       Remote
-                    </Action>
-                  </Link>
-                  <Button
+                    </Link>
+                  </Tooltip>
+                  <TooltipButton
                     type="button"
-                    variant="outline"
                     onClick={() => handleAbandonSession(s.id)}
                     className="h-10 w-10 shrink-0 border-rose-300/30 !p-0 text-rose-200 hover:bg-rose-400 hover:text-slate-950"
-                    title="End this active session"
                     aria-label="End this active session"
+                    tooltip="End this game and remove its saved progress. The quiz itself will stay in your library."
+                    align="right"
                   >
                     <Trash2 className="h-4 w-4 shrink-0" />
-                  </Button>
+                  </TooltipButton>
                 </div>
               </div>
             ))}
@@ -654,14 +664,18 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
       <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-cyan-300/15 bg-slate-900/60 p-4">
         <span className="mr-auto font-black text-cyan-200">Library backup and restore</span>
-        <Action type="button" onClick={handleExportLibrary}>
-          <Download className="mr-2 h-4 w-4" />
-          Back up library
-        </Action>
-        <Action type="button" disabled={busy} onClick={() => restoreRef.current?.click()}>
-          <Upload className="mr-2 h-4 w-4" />
-          Restore library
-        </Action>
+        <Tooltip tooltip="Download a backup file of your whole quiz library to this computer.">
+          <Action type="button" onClick={handleExportLibrary}>
+            <Download className="mr-2 h-4 w-4" />
+            Back up library
+          </Action>
+        </Tooltip>
+        <Tooltip tooltip="Choose a backup file from your computer to replace your current online library.">
+          <Action type="button" disabled={busy} onClick={() => restoreRef.current?.click()}>
+            <Upload className="mr-2 h-4 w-4" />
+            Restore library
+          </Action>
+        </Tooltip>
         <input
           ref={restoreRef}
           type="file"

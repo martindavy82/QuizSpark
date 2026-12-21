@@ -1,9 +1,11 @@
 import {
+  cloneElement,
   useEffect,
   useId,
   useState,
   type ButtonHTMLAttributes,
   type HTMLAttributes,
+  type ReactElement,
   type ReactNode,
 } from "react";
 import { Link, useLocation } from "react-router";
@@ -36,6 +38,41 @@ export function Button({
   return <button className={`${base} ${style} ${className}`} {...props} />;
 }
 
+export function Tooltip({
+  tooltip,
+  align = "center",
+  children,
+}: {
+  tooltip: string;
+  align?: "left" | "center" | "right";
+  children: ReactElement<{ "aria-describedby"?: string }>;
+}) {
+  const tooltipId = useId();
+  const describedBy = children.props["aria-describedby"];
+  const tooltipPosition =
+    align === "left"
+      ? "left-0"
+      : align === "right"
+        ? "right-0"
+        : "left-1/2 -translate-x-1/2";
+  const trigger = cloneElement(children, {
+    "aria-describedby": describedBy ? `${describedBy} ${tooltipId}` : tooltipId,
+  });
+
+  return (
+    <span className="group/tooltip relative inline-flex">
+      {trigger}
+      <span
+        id={tooltipId}
+        role="tooltip"
+        className={`pointer-events-none absolute ${tooltipPosition} top-full z-[100] mt-2 w-max max-w-64 whitespace-normal rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-center text-xs font-bold text-white opacity-0 shadow-xl transition-opacity duration-75 group-hover/tooltip:opacity-100 group-focus-within/tooltip:opacity-100`}
+      >
+        {tooltip}
+      </span>
+    </span>
+  );
+}
+
 export function TooltipButton({
   tooltip,
   align = "center",
@@ -46,32 +83,12 @@ export function TooltipButton({
   tooltip: string;
   align?: "left" | "center" | "right";
 }) {
-  const tooltipId = useId();
-  const describedBy = props["aria-describedby"];
-  const tooltipPosition =
-    align === "left"
-      ? "left-0"
-      : align === "right"
-        ? "right-0"
-        : "left-1/2 -translate-x-1/2";
-
   return (
-    <span className="group/tooltip relative inline-flex">
-      <button
-        {...props}
-        aria-describedby={describedBy ? `${describedBy} ${tooltipId}` : tooltipId}
-        className={className}
-      >
+    <Tooltip tooltip={tooltip} align={align}>
+      <button {...props} className={className}>
         {children}
       </button>
-      <span
-        id={tooltipId}
-        role="tooltip"
-        className={`pointer-events-none absolute ${tooltipPosition} top-full z-[100] mt-2 w-max max-w-64 whitespace-normal rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-center text-xs font-bold text-white opacity-0 shadow-xl transition-opacity duration-75 group-hover/tooltip:opacity-100 group-focus-within/tooltip:opacity-100`}
-      >
-        {tooltip}
-      </span>
-    </span>
+    </Tooltip>
   );
 }
 
@@ -380,14 +397,18 @@ export function TopBar({
           <Library className="h-4 w-4" />
           {user ? "My library" : "Home"}
         </Link>
-        <Link to="/explore" className={linkCls(pathname.startsWith("/explore"))}>
-          <Globe className="h-4 w-4" />
-          Shared quizzes
-        </Link>
-        <Link to="/join" className={linkCls(pathname.startsWith("/join"))}>
-          <Users className="h-4 w-4" />
-          Join room
-        </Link>
+        <Tooltip tooltip="Browse quizzes shared by others. Preview the questions, copy a quiz to your library, or play it.">
+          <Link to="/explore" className={linkCls(pathname.startsWith("/explore"))}>
+            <Globe className="h-4 w-4" />
+            Shared quizzes
+          </Link>
+        </Tooltip>
+        <Tooltip tooltip="Join a live quiz by entering the room code given by its host.">
+          <Link to="/join" className={linkCls(pathname.startsWith("/join"))}>
+            <Users className="h-4 w-4" />
+            Join room
+          </Link>
+        </Tooltip>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -399,10 +420,12 @@ export function TopBar({
                 Admin
               </Link>
             )}
-            <Link to="/account" className={linkCls(pathname.startsWith("/account"))}>
-              <User className="h-4 w-4" />
-              {user.name}
-            </Link>
+            <Tooltip tooltip="Manage your profile and sign-in details." align="right">
+              <Link to="/account" className={linkCls(pathname.startsWith("/account"))}>
+                <User className="h-4 w-4" />
+                {user.name}
+              </Link>
+            </Tooltip>
           </>
         ) : (
           <>
