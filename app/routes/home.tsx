@@ -534,8 +534,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
       <p className="mt-3 max-w-3xl rounded-xl border border-cyan-300/20 bg-cyan-300/5 px-4 py-3 text-sm text-cyan-100">
         Your library is saved online to your QuizSpark account. Sign in on the web or desktop to
-        access it. If you use Google to sign in, your quizzes are still stored by QuizSpark, not in
-        Google Drive.
+        access it.
       </p>
 
       {activeSessions.length > 0 && (
@@ -644,15 +643,20 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           onChange={handleImportQuiz}
           className="hidden"
         />
-        <Primary type="button" disabled={busy} onClick={handleNewQuiz}>
+        <Primary type="button" className="w-56" disabled={busy} onClick={handleNewQuiz}>
           <Plus className="mr-2" />
           Create new quiz
         </Primary>
         {loaderData.aiEnabled && (
-          <Action type="button" disabled={busy} onClick={() => setAiDialogOpen(true)}>
-            <Sparkles className="mr-2 h-4 w-4" />
+          <Button
+            type="button"
+            disabled={busy}
+            onClick={() => setAiDialogOpen(true)}
+            className="h-14 w-56 bg-amber-400 px-7 text-lg font-black text-slate-950 hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300/30"
+          >
+            <Sparkles className="mr-2 h-6 w-6" />
             Create with AI
-          </Action>
+          </Button>
         )}
       </div>
 
@@ -664,13 +668,19 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
       <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-cyan-300/15 bg-slate-900/60 p-4">
         <span className="mr-auto font-black text-cyan-200">Library backup and restore</span>
-        <Tooltip tooltip="Download a backup file of your whole quiz library to this computer.">
+        <Tooltip
+          tooltip="Download a backup file of your whole quiz library to this computer."
+          align="left"
+        >
           <Action type="button" onClick={handleExportLibrary}>
             <Download className="mr-2 h-4 w-4" />
             Back up library
           </Action>
         </Tooltip>
-        <Tooltip tooltip="Choose a backup file from your computer to replace your current online library.">
+        <Tooltip
+          tooltip="Choose a backup file from your computer to replace your current online library."
+          align="right"
+        >
           <Action type="button" disabled={busy} onClick={() => restoreRef.current?.click()}>
             <Upload className="mr-2 h-4 w-4" />
             Restore library
@@ -715,15 +725,20 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </p>
           {library.length === 0 && (
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Primary type="button" onClick={handleNewQuiz}>
+              <Primary type="button" className="w-56" onClick={handleNewQuiz}>
                 <Plus className="mr-2 h-5 w-5" />
                 Create new quiz
               </Primary>
               {loaderData.aiEnabled && (
-                <Action type="button" disabled={busy} onClick={() => setAiDialogOpen(true)}>
-                  <Sparkles className="mr-2 h-4 w-4" />
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setAiDialogOpen(true)}
+                  className="h-14 w-56 bg-amber-400 px-7 text-lg font-black text-slate-950 hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300/30"
+                >
+                  <Sparkles className="mr-2 h-6 w-6" />
                   Create with AI
-                </Action>
+                </Button>
               )}
               <Link to="/explore">
                 <Action type="button" className="h-14 px-6 font-black">

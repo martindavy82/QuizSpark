@@ -2,6 +2,7 @@ import {
   cloneElement,
   useEffect,
   useId,
+  useRef,
   useState,
   type ButtonHTMLAttributes,
   type HTMLAttributes,
@@ -48,6 +49,9 @@ export function Tooltip({
   children: ReactElement<{ "aria-describedby"?: string }>;
 }) {
   const tooltipId = useId();
+  const wrapperRef = useRef<HTMLSpanElement>(null);
+  const tooltipRef = useRef<HTMLSpanElement>(null);
+  const [tooltipOffset, setTooltipOffset] = useState<number | null>(null);
   const describedBy = children.props["aria-describedby"];
   const tooltipPosition =
     align === "left"
@@ -55,17 +59,49 @@ export function Tooltip({
       : align === "right"
         ? "right-0"
         : "left-1/2 -translate-x-1/2";
+  useEffect(() => {
+    const updateTooltipPosition = () => {
+      const wrapper = wrapperRef.current;
+      const tooltipElement = tooltipRef.current;
+      if (!wrapper || !tooltipElement) return;
+
+      const wrapperBounds = wrapper.getBoundingClientRect();
+      const tooltipWidth = tooltipElement.getBoundingClientRect().width;
+      const viewportWidth = document.documentElement.clientWidth;
+      const preferredLeft =
+        align === "left"
+          ? wrapperBounds.left
+          : align === "right"
+            ? wrapperBounds.right - tooltipWidth
+            : wrapperBounds.left + (wrapperBounds.width - tooltipWidth) / 2;
+      const minLeft = 8;
+      const maxLeft = Math.max(minLeft, viewportWidth - tooltipWidth - minLeft);
+      const left = Math.max(minLeft, Math.min(preferredLeft, maxLeft));
+
+      setTooltipOffset(left - wrapperBounds.left);
+    };
+
+    updateTooltipPosition();
+    window.addEventListener("resize", updateTooltipPosition);
+    return () => window.removeEventListener("resize", updateTooltipPosition);
+  }, [align, tooltip]);
   const trigger = cloneElement(children, {
     "aria-describedby": describedBy ? `${describedBy} ${tooltipId}` : tooltipId,
   });
 
   return (
-    <span className="group/tooltip relative inline-flex">
+    <span ref={wrapperRef} className="group/tooltip relative inline-flex">
       {trigger}
       <span
+        ref={tooltipRef}
         id={tooltipId}
         role="tooltip"
         className={`pointer-events-none absolute ${tooltipPosition} top-full z-[100] mt-2 w-max max-w-64 whitespace-normal rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-center text-xs font-bold text-white opacity-0 shadow-xl transition-opacity duration-75 group-hover/tooltip:opacity-100 group-focus-within/tooltip:opacity-100`}
+        style={
+          tooltipOffset === null
+            ? undefined
+            : { left: `${tooltipOffset}px`, right: "auto", transform: "none" }
+        }
       >
         {tooltip}
       </span>
@@ -353,7 +389,13 @@ export function DeleteDialog({
   );
 }
 
-export function SettingsCogButton({ onClick }: { onClick: () => void }) {
+export function SettingsCogButton({
+  onClick,
+  align = "right",
+}: {
+  onClick: () => void;
+  align?: "left" | "right";
+}) {
   return (
     <TooltipButton
       type="button"
@@ -361,7 +403,7 @@ export function SettingsCogButton({ onClick }: { onClick: () => void }) {
       className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-xl border border-white/15 bg-slate-900/90 text-cyan-200 shadow-lg transition hover:border-cyan-300/60 hover:bg-cyan-300/10 focus:outline-none focus:ring-4 focus:ring-cyan-300/20"
       aria-label="Open Settings and About"
       tooltip="Settings and About"
-      align="right"
+      align={align}
     >
       <Settings className="h-5 w-5" />
     </TooltipButton>
@@ -397,13 +439,19 @@ export function TopBar({
           <Library className="h-4 w-4" />
           {user ? "My library" : "Home"}
         </Link>
-        <Tooltip tooltip="Browse quizzes shared by others. Preview the questions, copy a quiz to your library, or play it.">
+        <Tooltip
+          tooltip="Browse quizzes shared by others. Preview the questions, copy a quiz to your library, or play it."
+          align="left"
+        >
           <Link to="/explore" className={linkCls(pathname.startsWith("/explore"))}>
             <Globe className="h-4 w-4" />
             Shared quizzes
           </Link>
         </Tooltip>
-        <Tooltip tooltip="Enter the 4-character room code from the host to join a live quiz. No account needed.">
+        <Tooltip
+          tooltip="Enter the 4-character room code from the host to join a live quiz. No account needed."
+          align="right"
+        >
           <Link to="/join" className={linkCls(pathname.startsWith("/join"))}>
             <Users className="h-4 w-4" />
             Join room
@@ -441,7 +489,7 @@ export function TopBar({
             </Link>
           </>
         )}
-        <SettingsCogButton onClick={onOpenSettings} />
+        <SettingsCogButton onClick={onOpenSettings} align={user ? "right" : "left"} />
       </div>
     </nav>
   );
