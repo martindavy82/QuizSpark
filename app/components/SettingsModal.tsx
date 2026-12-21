@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { Link } from "react-router";
 import { KeyRound, Play, Volume2, VolumeX, X } from "lucide-react";
 
+import packageJson from "../../package.json";
 import type { UserSettingsData } from "../lib/quiz";
 import {
   getDisplaySettings,
@@ -315,7 +316,9 @@ export function SettingsProvider({
                       alt="QuizSpark"
                       className="mx-auto w-full max-w-md"
                     />
-                    <p className="mt-5 font-black text-cyan-200">QuizSpark Online · Version 1.1</p>
+                    <p className="mt-5 font-black text-cyan-200">
+                      QuizSpark Online · Version {packageJson.version}
+                    </p>
                     <div className="mt-8 space-y-1">
                       <p className="text-sm uppercase tracking-widest text-slate-400">
                         Created by
