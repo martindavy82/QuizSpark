@@ -5,6 +5,7 @@ on:
     branches:
       - main
     paths:
+      - "app/**"
       - "src-tauri/**"
       - "package.json"
       - ".github/workflows/build-windows.yml"
