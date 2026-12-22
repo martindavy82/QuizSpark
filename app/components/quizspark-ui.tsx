@@ -11,6 +11,7 @@ import {
 } from "react";
 import { Link, useLocation } from "react-router";
 import {
+  Download,
   Expand,
   Globe,
   Library,
@@ -438,6 +439,10 @@ export function TopBar({
         <Link to="/" className={linkCls(pathname === "/")}>
           <Library className="h-4 w-4" />
           {user ? "My library" : "Home"}
+        </Link>
+        <Link to="/download" className={linkCls(pathname === "/download")}>
+          <Download className="h-4 w-4" />
+          Download app
         </Link>
         <Tooltip
           tooltip="Browse quizzes shared by others. Preview the questions, copy a quiz to your library, or play it."

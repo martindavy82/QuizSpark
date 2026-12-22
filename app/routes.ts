@@ -20,6 +20,7 @@ export default [
 
   // Core app pages
   index("routes/home.tsx"),
+  route("download", "routes/download.tsx"),
   route("explore", "routes/explore.tsx"),
   route("share/:slug", "routes/share.$slug.tsx"),
   route("share/:slug/play", "routes/share.$slug.play.tsx"),

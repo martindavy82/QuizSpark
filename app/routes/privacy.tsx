@@ -73,6 +73,11 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
               <strong>Session cookies:</strong> Strictly necessary HTTP-only session cookies to keep
               you signed in. We do not use advertising trackers or third-party analytics cookies.
             </li>
+            <li>
+              <strong>Desktop downloads:</strong> When you visit the download page, your browser
+              contacts GitHub to find the latest installers. GitHub receives your IP address as
+              part of that request.
+            </li>
           </ul>
         </section>
 
