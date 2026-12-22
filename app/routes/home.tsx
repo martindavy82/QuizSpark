@@ -599,12 +599,13 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                   <TooltipButton
                     type="button"
                     onClick={() => handleAbandonSession(s.id)}
-                    className="h-10 w-10 shrink-0 border-rose-300/30 !p-0 text-rose-200 hover:bg-rose-400 hover:text-slate-950"
-                    aria-label="End this active session"
+                    className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-md border border-rose-300/30 bg-transparent px-3 py-2 text-sm font-bold text-rose-200 transition hover:bg-rose-400 hover:text-slate-950"
+                    aria-label="End this game"
                     tooltip="End this game and remove its saved progress. The quiz itself will stay in your library."
                     align="right"
                   >
                     <Trash2 className="h-4 w-4 shrink-0" />
+                    End this game
                   </TooltipButton>
                 </div>
               </div>
