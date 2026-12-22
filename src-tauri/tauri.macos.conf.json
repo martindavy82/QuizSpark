@@ -1,0 +1,23 @@
+{
+  "app": {
+    "windows": [
+      {
+        "title": "QuizSpark",
+        "width": 1280,
+        "height": 800,
+        "resizable": true,
+        "dragDropEnabled": false,
+        "fullscreen": false,
+        "maximized": false,
+        "maximizable": true,
+        "minimizable": true,
+        "visible": true,
+        "center": true,
+        "preventOverflow": {
+          "width": 32,
+          "height": 64
+        }
+      }
+    ]
+  }
+}
