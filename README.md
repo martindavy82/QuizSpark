@@ -2,7 +2,7 @@
 
 **Live site:** https://quizspark.party
 
-QuizSpark is a team-based quiz creation, sharing, and presentation web application for schools, churches, youth groups, clubs, and events — originally created by **Martin Davy** (v1.0.3 desktop app) and converted to an online Cloudflare Workers web app on the `online-webapp` branch.
+QuizSpark is a team-based quiz creation, sharing, and presentation web application for schools, churches, youth groups, clubs, and events. Originally created by **Martin Davy** as a desktop app (v1.0.3), it was later rebuilt as an online Cloudflare Workers web app. The current source is maintained on the `main` branch.
 
 ---
 
@@ -18,7 +18,8 @@ QuizSpark is a team-based quiz creation, sharing, and presentation web applicati
 - **Second-Device Remote Control (`QuizRoom` Durable Object + WebSockets):** Control a live quiz presenting on a laptop/projector from your phone or iPad signed into the same account (`/sessions/:id/remote`, with a scannable **QR code** right inside the Stage's Remote dialog) — supports both Classic 2-Team quizzes and Audience Party rooms, with a responsive 1-column phone layout, 2-column iPad dashboard, and private host answer key & explanation.
 - **Audience Party Mode (`/join` & `/join/:code`):** Switch any quiz to **Audience Party** on Game Setup so players join straight from their phones via QR code or a 4-character room code with **zero login**. Features optional 10–60 second question timers (or host-controlled timing with the timer off), changeable answers until voting closes, synchronized countdowns on player, presenter, and remote screens, configurable **Standard (10 pts)** vs. **Speed-Weighted (10–20 pts)** scoring with 5, 10, 15, 20, or 25-second bonus windows, silent gameplay without sound effects or sound controls, presenter pause/replay controls, configurable **Auto-generated safe names** (with 1-tap reroll) vs. **Custom names**, room lock & kick moderation, animated vote distribution bars, live leaderboards, and a final Top 3 podium.
 - **Offline Support (Service Worker + PWA Manifest):** Caches static assets and warms the home, explore, and up to 20 library quiz pages while online (`public/sw.js`). Previously cached Classic quiz pages may be available offline in the same browser; live Audience Party, authentication, and cloud syncing require internet. Offline progress should not be assumed to sync unless a cloud session was established before going offline.
-- **Windows Desktop Installer & Automated CI/CD:** GitHub Actions workflows automatically build a new Windows `.exe`/`.msi` installer via Tauri (`src-tauri/`) and deploy the live web app + D1 migrations to Cloudflare Workers on every merge to `main`.
+- **Desktop Apps & Downloads:** Download the Windows installer or universal macOS `.dmg` from the website's **Download app** page. The installed Tauri app loads the live website, so most interface changes appear after restarting the app without installing a new version. The download link is hidden in the desktop app and on phones/tablets.
+- **Automated Deployment:** GitHub Actions tests, typechecks, applies D1 migrations, and deploys the live web app to Cloudflare Workers when changes are pushed to `main`.
 - **Admin Portal (`/admin`):** Review last sign-in, last quiz activity, and quiz-session counts; manage admin roles with self-role and last-admin protection; send persistent in-app account warnings; unpublish or permanently delete public quizzes; and permanently delete user accounts after sending a warning. Account deletion removes the user's quizzes, sessions, saved question bank, settings, and sign-in records.
 
 ---
@@ -179,14 +180,15 @@ Or, if deploying with a Cloudflare API token, create a gitignored `.cloudflare.e
 set -a; . ./.cloudflare.env; set +a
 ```
 
-### 2. Automatic Deployment & Windows Builds via GitHub Actions
-Merging to `main` triggers two GitHub Actions workflows automatically (both also support manual **Run workflow**):
+### 2. Automatic Deployment & Desktop Builds via GitHub Actions
+Pushing to `main` triggers the Cloudflare deployment workflow. Changes to `app/**`, `src-tauri/**`, `package.json`, or the desktop-build workflow also trigger Windows and macOS installer builds. Both workflows can also be started manually with **Run workflow**:
 - **`.github/workflows/deploy-cloudflare.yml`:** Runs unit tests, typecheck, remote D1 migrations, and deploys to Cloudflare Workers. Requires two GitHub repository secrets (**Settings → Secrets and variables → Actions**):
   - `CLOUDFLARE_API_TOKEN`
   - `CLOUDFLARE_ACCOUNT_ID`
-- **`.github/workflows/build-windows.yml`:** Builds both the **Windows** (`.exe` / `.msi` on `windows-latest`) and **macOS Universal** (`.dmg` for Apple Silicon & Intel on `macos-15`) Tauri v2 installers in parallel, uploads them as workflow artifacts, and automatically publishes (or updates with `--clobber` on re-run) a single **GitHub Release** (`v<major>.<minor>.<run_number>`) with whichever installers succeeded. Automatically triggers on pushes to `main` that modify `src-tauri/**`, `package.json`, or the workflow file itself (since web-only updates ship directly via `quizspark.party`), and can be triggered manually anytime via **Run workflow** (with an optional *"Create GitHub Release"* checkbox outside `main`).
-  - **Versioning (`<major>.<minor>.<run_number>`):** [`package.json`](./package.json) is the single source of truth for the major and minor version (e.g. `"1.1.0"`). On every build, the workflow automatically computes `<major>.<minor>.<github.run_number>` (e.g. `1.1.1`, `1.1.2`, …) and passes it to Tauri via `--config`, so every merge to `main` produces a unique, cleanly upgradeable Windows installer without manual patch bumps.
-  - **How to bump major or minor version:** Edit `"version"` in [`package.json`](./package.json) (for example `"2.1.0"` for a minor release or `"3.0.0"` for a major release), commit, and merge to `main` — you do not need to edit `src-tauri/tauri.conf.json` or `src-tauri/Cargo.toml`.
+- **`.github/workflows/build-windows.yml`:** Builds Windows (`.exe` / `.msi`) and universal macOS (`.dmg` for Apple Silicon and Intel) Tauri v2 installers in parallel and uploads successful builds as workflow artifacts. It creates or updates the GitHub Release only when **both** platform builds succeed. Manual runs from a branch other than `main` can optionally publish a pre-release. A macOS job can remain queued while GitHub looks for an available hosted Mac runner.
+  - **Build triggers and web updates:** The installer workflow runs for changes under `app/**`, `src-tauri/**`, `package.json`, and the workflow file. The desktop app loads `https://quizspark.party`, so changes to the hosted web app usually appear in the installed app without a new installer; the build workflow may still run when those changes touch `app/**`.
+  - **Versioning:** The workflow uses the exact version in [`package.json`](./package.json) for the Tauri installers and release tag (currently `1.1.15`). It does not automatically add the GitHub Actions run number. When re-running a build for an existing version, successful installers replace the matching assets on that GitHub Release.
+  - **How to change the app version:** Edit `"version"` in [`package.json`](./package.json), commit, and push to `main` — you do not need to edit `src-tauri/tauri.conf.json` or `src-tauri/Cargo.toml`.
 
 ### 3. Manual Deployment Checklist
 After making and testing your changes locally:
