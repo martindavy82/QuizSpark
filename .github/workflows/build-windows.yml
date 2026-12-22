@@ -28,16 +28,15 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v5
 
-      - name: Compute build version from package.json (major.minor.run_number)
+      - name: Read build version from package.json
         id: meta
         run: |
           VERSION=$(node -e '
             const pkg = require("./package.json");
-            const [major, minor = "0"] = String(pkg.version).split(".");
-            console.log(`${major}.${minor}.${process.env.GITHUB_RUN_NUMBER}`);
+            console.log(pkg.version);
           ')
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Computed QuizSpark version: $VERSION"
+          echo "QuizSpark version from package.json: $VERSION"
 
   build-windows:
     needs: version
