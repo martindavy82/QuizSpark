@@ -2430,7 +2430,7 @@ function Score({
   return (
     <motion.div
       animate={celebrating ? { scale: [1, 1.03, 1] } : { scale: 1 }}
-      className={`relative min-w-0 overflow-hidden rounded-2xl border bg-slate-900/80 p-2 text-center transition-all duration-200 lg:rounded-3xl lg:p-5 ${
+      className={`relative min-w-0 overflow-hidden rounded-2xl border bg-slate-900/80 p-2 text-center transition-all duration-200 lg:h-full lg:rounded-3xl lg:p-5 [@media(max-height:850px)]:h-auto ${
         isRed ? "border-rose-300" : "border-cyan-300"
       } ${
         active
