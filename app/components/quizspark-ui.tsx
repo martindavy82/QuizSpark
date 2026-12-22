@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 
 import type { AppUser } from "../lib/guards.server";
-import { isPhoneOrTablet } from "../lib/desktop-downloads";
+import { shouldShowDesktopDownload } from "../lib/desktop-downloads";
 
 /** Signature QuizSpark bright yellow hover highlight. */
 export const H = "transition-colors hover:bg-yellow-300 hover:text-slate-950";
@@ -423,7 +423,7 @@ export function TopBar({
   const [showDownload, setShowDownload] = useState(false);
 
   useEffect(() => {
-    setShowDownload(!isPhoneOrTablet(navigator));
+    setShowDownload(shouldShowDesktopDownload(navigator, window));
   }, []);
 
   const linkCls = (active: boolean) =>

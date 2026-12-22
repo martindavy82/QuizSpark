@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getDesktopDownloads, isPhoneOrTablet } from "./desktop-downloads";
+import { getDesktopDownloads, isPhoneOrTablet, shouldShowDesktopDownload } from "./desktop-downloads";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -21,6 +21,25 @@ describe("phone and tablet detection", () => {
     ["Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "Win32", 10],
   ])("keeps the download link for computer %s", (userAgent, platform, maxTouchPoints) => {
     expect(isPhoneOrTablet({ userAgent, platform, maxTouchPoints })).toBe(false);
+  });
+});
+
+describe("desktop download visibility", () => {
+  const computer = {
+    userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)",
+    platform: "MacIntel",
+    maxTouchPoints: 0,
+  };
+
+  it("hides the link in the desktop app but keeps it in a computer browser", () => {
+    expect(shouldShowDesktopDownload(computer, { isTauri: true })).toBe(false);
+    expect(shouldShowDesktopDownload(computer, {})).toBe(true);
+    expect(shouldShowDesktopDownload(computer, { isTauri: false })).toBe(true);
+  });
+
+  it("keeps the link hidden on phones and tablets", () => {
+    expect(shouldShowDesktopDownload({ ...computer, platform: "iPhone", userAgent: "iPhone" }, {})).toBe(false);
+    expect(shouldShowDesktopDownload({ ...computer, maxTouchPoints: 5 }, {})).toBe(false);
   });
 });
 

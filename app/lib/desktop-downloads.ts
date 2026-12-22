@@ -18,6 +18,13 @@ export function isPhoneOrTablet(
   );
 }
 
+export function shouldShowDesktopDownload(
+  device: Pick<Navigator, "userAgent" | "platform" | "maxTouchPoints">,
+  runtime: object,
+): boolean {
+  return !("isTauri" in runtime && runtime.isTauri === true) && !isPhoneOrTablet(device);
+}
+
 export async function getDesktopDownloads(): Promise<DesktopDownloads> {
   const response = await fetch(LATEST_RELEASE_API, {
     headers: { Accept: "application/vnd.github+json" },
