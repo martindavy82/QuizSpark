@@ -9,6 +9,15 @@ export type DesktopDownloads = {
   windows: string | null;
 };
 
+export function isPhoneOrTablet(
+  device: Pick<Navigator, "userAgent" | "platform" | "maxTouchPoints">,
+): boolean {
+  return (
+    /Android|iPhone|iPad|iPod|IEMobile|Windows Phone|Mobile|Silk|Kindle/i.test(device.userAgent) ||
+    (device.platform === "MacIntel" && device.maxTouchPoints > 1)
+  );
+}
+
 export async function getDesktopDownloads(): Promise<DesktopDownloads> {
   const response = await fetch(LATEST_RELEASE_API, {
     headers: { Accept: "application/vnd.github+json" },

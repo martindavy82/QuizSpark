@@ -1,9 +1,27 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getDesktopDownloads } from "./desktop-downloads";
+import { getDesktopDownloads, isPhoneOrTablet } from "./desktop-downloads";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe("phone and tablet detection", () => {
+  it.each([
+    ["iPhone", "iPhone", 5],
+    ["iPad", "iPad", 5],
+    ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)", "MacIntel", 5],
+    ["Mozilla/5.0 (Linux; Android 14; Tablet)", "Linux armv8l", 5],
+  ])("recognises mobile device %s", (userAgent, platform, maxTouchPoints) => {
+    expect(isPhoneOrTablet({ userAgent, platform, maxTouchPoints })).toBe(true);
+  });
+
+  it.each([
+    ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)", "MacIntel", 0],
+    ["Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "Win32", 10],
+  ])("keeps the download link for computer %s", (userAgent, platform, maxTouchPoints) => {
+    expect(isPhoneOrTablet({ userAgent, platform, maxTouchPoints })).toBe(false);
+  });
 });
 
 describe("desktop downloads", () => {

@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 import type { AppUser } from "../lib/guards.server";
+import { isPhoneOrTablet } from "../lib/desktop-downloads";
 
 /** Signature QuizSpark bright yellow hover highlight. */
 export const H = "transition-colors hover:bg-yellow-300 hover:text-slate-950";
@@ -419,6 +420,12 @@ export function TopBar({
   onOpenSettings: () => void;
 }) {
   const { pathname } = useLocation();
+  const [showDownload, setShowDownload] = useState(false);
+
+  useEffect(() => {
+    setShowDownload(!isPhoneOrTablet(navigator));
+  }, []);
+
   const linkCls = (active: boolean) =>
     `inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-black transition ${
       active
@@ -440,10 +447,12 @@ export function TopBar({
           <Library className="h-4 w-4" />
           {user ? "My library" : "Home"}
         </Link>
-        <Link to="/download" className={linkCls(pathname === "/download")}>
-          <Download className="h-4 w-4" />
-          Download app
-        </Link>
+        {showDownload && (
+          <Link to="/download" className={linkCls(pathname === "/download")}>
+            <Download className="h-4 w-4" />
+            Download app
+          </Link>
+        )}
         <Tooltip
           tooltip="Browse quizzes shared by others. Preview the questions, copy a quiz to your library, or play it."
           align="left"
