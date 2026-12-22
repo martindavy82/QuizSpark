@@ -1833,17 +1833,17 @@ export function QuizStage({
 
   /* ── Screen 3: Live Projector Stage ── */
   return (
-    <main className="h-screen min-h-0 overflow-hidden bg-[#07111f] p-5 text-white">
-      <div className="grid h-full min-h-0 grid-rows-[96px_minmax(0,1fr)_104px] gap-4">
-        <header className="rounded-2xl bg-slate-900/80 p-4">
-          <div className="flex justify-between">
+    <main className="quiz-stage min-h-screen bg-[#07111f] p-3 text-white lg:h-screen lg:min-h-0 lg:overflow-hidden lg:p-5">
+      <div className="quiz-stage-grid grid gap-3 lg:h-full lg:min-h-0 lg:grid-rows-[96px_minmax(0,1fr)_104px] lg:gap-4">
+        <header className="rounded-2xl bg-slate-900/80 p-3 lg:p-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:justify-between">
             <div>
               <p className="font-black text-cyan-300">{question.category}</p>
-              <p className="mt-1 text-2xl font-black leading-tight text-white">
+              <p className="mt-1 text-xl font-black leading-tight text-white lg:text-2xl">
                 Question {questionIndex + 1} of {questions.length}
               </p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-start gap-2 lg:justify-end lg:gap-3">
               {isSignedIn && sessionId && (
                 <TooltipButton
                   type="button"
@@ -1864,7 +1864,7 @@ export function QuizStage({
               )}
               {isSignedIn && syncState !== "idle" && (
                 <span
-                  className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold sm:inline-flex ${
+                  className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold lg:inline-flex ${
                     syncState === "error"
                       ? "border-rose-300/30 bg-rose-300/10 text-rose-200"
                       : syncState === "offline"
@@ -1919,29 +1919,44 @@ export function QuizStage({
           <Progress value={((questionIndex + 1) / questions.length) * 100} />
         </header>
 
-        <div className="grid min-w-0 grid-cols-[minmax(0,22fr)_minmax(0,56fr)_minmax(0,22fr)] gap-5">
-          <Score
-            team={teams.blue}
-            active={activeTeam === "blue"}
-            celebrating={celebratingTeam === "blue"}
-            points={pointsWon}
-            maximum={maximum}
-          />
-          <section className="relative min-h-0 rounded-3xl bg-slate-900/80 p-7 [@media(max-height:850px)]:p-4 [&:has(.mystery-overlay)>:not(.mystery-overlay)]:invisible">
+        <div className="quiz-stage-board grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-[minmax(0,22fr)_minmax(0,56fr)_minmax(0,22fr)] lg:gap-5">
+          <div className="quiz-stage-scores col-span-2 grid grid-cols-2 gap-3 lg:contents">
+            <div className="lg:col-start-1 lg:row-start-1">
+              <Score
+                team={teams.blue}
+                active={activeTeam === "blue"}
+                celebrating={celebratingTeam === "blue"}
+                points={pointsWon}
+                maximum={maximum}
+              />
+            </div>
+            <div className="lg:col-start-3 lg:row-start-1">
+              <Score
+                team={teams.red}
+                active={activeTeam === "red"}
+                celebrating={celebratingTeam === "red"}
+                points={pointsWon}
+                maximum={maximum}
+              />
+            </div>
+          </div>
+          <section className="quiz-stage-question relative col-span-2 min-h-0 rounded-3xl bg-slate-900/80 p-4 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:p-7 [@media(max-height:850px)]:p-4 [&:has(.mystery-overlay)>:not(.mystery-overlay)]:invisible">
             <p
-              className={`text-center text-3xl font-black ${
+              className={`text-center text-xl font-black lg:text-3xl ${
                 activeTeam === "red" ? "text-rose-300" : "text-cyan-300"
               }`}
             >
               {teams[activeTeam].name} answering
             </p>
-            <h1 className="mb-4 mt-8 text-center text-4xl font-black">{question.text}</h1>
+            <h1 className="mb-4 mt-4 text-center text-2xl font-black leading-tight lg:mt-8 lg:text-4xl">
+              {question.text}
+            </h1>
             {phase === "answering" && (
-              <p className="mb-5 text-center text-base font-bold text-cyan-200">
+              <p className="mb-3 text-center text-sm font-bold text-cyan-200 lg:mb-5 lg:text-base">
                 Choose an answer: click it or press A-D.
               </p>
             )}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-2 lg:gap-4">
               {question.choices.map((choice, i) => {
                 const wrong = wrongChoices.includes(i);
                 const flash = wrongFlash === i;
@@ -1952,7 +1967,7 @@ export function QuizStage({
                     type="button"
                     disabled={phase !== "answering" || wrong || wrongFlash !== null}
                     onClick={() => selectAnswer(i)}
-                    className={`flex min-h-28 cursor-pointer items-center justify-center gap-2 rounded-xl border p-5 text-2xl font-black transition disabled:cursor-not-allowed [@media(max-height:700px)]:min-h-16 [@media(max-height:850px)]:min-h-20 [@media(max-height:850px)]:p-3 ${
+                    className={`flex min-h-16 min-w-0 cursor-pointer items-center justify-center gap-2 break-words rounded-xl border p-2 text-base font-black transition disabled:cursor-not-allowed lg:min-h-28 lg:p-5 lg:text-2xl [@media(max-height:700px)]:min-h-16 [@media(max-height:850px)]:min-h-20 [@media(max-height:850px)]:p-3 ${
                       selectedAnswer === i ? "border-cyan-300" : "border-white/10"
                     } ${flash ? "bg-rose-400/25" : ""} ${
                       phase === "correct" && correct ? "bg-emerald-300/25" : ""
@@ -1970,7 +1985,7 @@ export function QuizStage({
                 type="button"
                 disabled={selectedAnswer === null}
                 onClick={checkAnswer}
-                className="mt-5 h-16 w-full bg-cyan-300 text-xl font-black text-slate-950 hover:bg-yellow-300"
+                className="mt-4 h-14 w-full bg-cyan-300 text-base font-black text-slate-950 hover:bg-yellow-300 lg:mt-5 lg:h-16 lg:text-xl"
               >
                 Check answer or press Enter
               </Button>
@@ -1988,7 +2003,7 @@ export function QuizStage({
                 <Button
                   type="button"
                   onClick={nextQuestion}
-                  className={`mt-5 h-16 w-full bg-amber-300 text-xl font-black text-slate-950 ${H}`}
+                  className={`mt-4 h-14 w-full bg-amber-300 text-base font-black text-slate-950 lg:mt-5 lg:h-16 lg:text-xl ${H}`}
                 >
                   {finalQuestion ? "Show results or press Enter" : "Next question or press Enter"}
                 </Button>
@@ -2001,7 +2016,7 @@ export function QuizStage({
                     type="button"
                     disabled={!readyForNext}
                     onClick={nextQuestion}
-                    className={`mt-5 h-16 w-full bg-amber-300 text-xl font-black text-slate-950 ${H}`}
+                    className={`mt-4 h-14 w-full bg-amber-300 text-base font-black text-slate-950 lg:mt-5 lg:h-16 lg:text-xl ${H}`}
                   >
                     Next question or press Enter
                   </Button>
@@ -2018,45 +2033,38 @@ export function QuizStage({
               />
             )}
           </section>
-          <Score
-            team={teams.red}
-            active={activeTeam === "red"}
-            celebrating={celebratingTeam === "red"}
-            points={pointsWon}
-            maximum={maximum}
-          />
         </div>
 
-        <footer className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-6 rounded-xl bg-slate-900/80 px-5">
-          <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-slate-950/45 px-4 py-3">
-            <span className="mr-1 whitespace-nowrap text-sm font-black uppercase tracking-wider text-cyan-200">
+        <footer className="quiz-stage-footer grid gap-3 rounded-xl bg-slate-900/80 px-3 py-3 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-6 lg:px-5 lg:py-0">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-slate-950/45 px-3 py-2 lg:gap-2.5 lg:px-4 lg:py-3">
+            <span className="sr-only lg:not-sr-only lg:mr-1 lg:whitespace-nowrap lg:text-sm lg:font-black lg:uppercase lg:tracking-wider lg:text-cyan-200">
               Presenter controls
             </span>
             <button
               type="button"
               disabled={!history.length}
               onClick={undo}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 font-bold transition hover:border-amber-300/40 hover:bg-amber-300/10 disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 px-2 py-2 text-sm font-bold transition hover:border-amber-300/40 hover:bg-amber-300/10 disabled:cursor-not-allowed disabled:opacity-35 lg:gap-1.5 lg:px-3"
             >
               <Undo2 className="h-4 w-4" />
-              Undo <span className="text-xs text-slate-400">U / Backspace</span>
+              Undo <span className="hidden text-xs text-slate-400 lg:inline">U / Backspace</span>
             </button>
             <button
               type="button"
               disabled={!future.length}
               onClick={redo}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 font-bold transition hover:border-amber-300/40 hover:bg-amber-300/10 disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 px-2 py-2 text-sm font-bold transition hover:border-amber-300/40 hover:bg-amber-300/10 disabled:cursor-not-allowed disabled:opacity-35 lg:gap-1.5 lg:px-3"
             >
               <Redo2 className="h-4 w-4" />
-              Redo <span className="text-xs text-slate-400">R</span>
+              Redo <span className="hidden text-xs text-slate-400 lg:inline">R</span>
             </button>
             <button
               type="button"
               onClick={() => setPausedState((v) => !v)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 font-bold transition hover:border-cyan-300/40 hover:bg-cyan-300/10"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 px-2 py-2 text-sm font-bold transition hover:border-cyan-300/40 hover:bg-cyan-300/10 lg:gap-1.5 lg:px-3"
             >
               {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-              {paused ? "Resume" : "Pause"} <span className="text-xs text-slate-400">Space</span>
+              {paused ? "Resume" : "Pause"} <span className="hidden text-xs text-slate-400 lg:inline">Space</span>
             </button>
           </div>
           <div className="flex min-w-0 flex-col items-center justify-center">
@@ -2065,7 +2073,7 @@ export function QuizStage({
                 <span className="mb-2 text-lg font-black uppercase tracking-wider text-amber-100">
                   Each mystery letter may reveal
                 </span>
-                <div className="flex justify-center gap-4">
+                <div className="flex justify-center gap-2 lg:gap-4">
                   {displayScores.map((score, i) => {
                     const revealedScore = selectedTileId
                       ? tiles.find((tile) => tile.id === selectedTileId)?.revealedPoints
@@ -2092,7 +2100,7 @@ export function QuizStage({
                         transition={
                           isRevealed ? { duration: 0.8, repeat: 2 } : { duration: 0.2 }
                         }
-                        className={`grid h-16 min-w-16 place-items-center rounded-2xl border-2 px-4 text-3xl font-black ${
+                        className={`grid h-12 min-w-12 place-items-center rounded-xl border-2 px-2 text-xl font-black lg:h-16 lg:min-w-16 lg:rounded-2xl lg:px-4 lg:text-3xl ${
                           isRevealed
                             ? "border-yellow-200 bg-yellow-300 text-slate-950"
                             : "border-amber-300/50 bg-amber-300/10 text-amber-100"
@@ -2106,10 +2114,10 @@ export function QuizStage({
               </>
             ) : scoringMode === "standard" ? (
               <div className="text-center">
-                <span className="block text-sm font-black uppercase tracking-wider text-slate-400">
+                <span className="block text-xs font-black uppercase tracking-wider text-slate-400 lg:text-sm">
                   Standard scoring
                 </span>
-                <span className="mt-1 block text-lg font-black text-cyan-100">
+                <span className="mt-1 block text-base font-black text-cyan-100 lg:text-lg">
                   Each correct answer scores {fixedPoints} {fixedPoints === 1 ? "point" : "points"}
                 </span>
               </div>
@@ -2120,14 +2128,14 @@ export function QuizStage({
         </footer>
 
         {paused && (
-          <div className="fixed inset-0 z-50 grid place-items-center bg-[#07111f]/95 p-6">
+          <div className="fixed inset-0 z-50 grid place-items-center bg-[#07111f]/95 p-4 lg:p-6">
             <div className="text-center">
-              <Pause className="mx-auto h-16 w-16 text-cyan-300" />
-              <h1 className="mt-4 text-5xl font-black">Quiz paused</h1>
+              <Pause className="mx-auto h-12 w-12 text-cyan-300 lg:h-16 lg:w-16" />
+              <h1 className="mt-4 text-3xl font-black lg:text-5xl">Quiz paused</h1>
               <button
                 type="button"
                 onClick={() => setPausedState(false)}
-                className="mt-7 cursor-pointer rounded-2xl border-2 border-cyan-300/50 bg-cyan-300 px-8 py-4 text-xl font-black text-slate-950 transition hover:bg-yellow-300"
+                className="mt-7 cursor-pointer rounded-2xl border-2 border-cyan-300/50 bg-cyan-300 px-5 py-3 text-base font-black text-slate-950 transition hover:bg-yellow-300 lg:px-8 lg:py-4 lg:text-xl"
               >
                 Click here to resume or press Space
               </button>
@@ -2264,7 +2272,7 @@ function Results({
   }, [onHome]);
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#050b16] p-6 text-white">
+    <main className="quiz-results relative min-h-screen overflow-y-auto bg-[#050b16] p-3 text-white lg:overflow-hidden lg:p-6">
       <div className="pointer-events-none absolute inset-0">
         {Array.from({ length: 28 }, (_, i) => (
           <motion.span
@@ -2291,25 +2299,25 @@ function Results({
           />
         ))}
       </div>
-      <div className="relative z-10 grid min-h-[calc(100vh-3rem)] place-items-center">
+      <div className="relative z-10 grid min-h-[calc(100vh-1.5rem)] place-items-center lg:min-h-[calc(100vh-3rem)]">
         <motion.div
           initial={{ opacity: 0, scale: 0.72 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-5xl rounded-[2.5rem] border border-amber-300/35 bg-slate-900/90 p-8 text-center shadow-[0_0_90px_rgba(251,191,36,.22)]"
+          className="w-full max-w-5xl rounded-3xl border border-amber-300/35 bg-slate-900/90 p-4 text-center shadow-[0_0_90px_rgba(251,191,36,.22)] lg:rounded-[2.5rem] lg:p-8"
         >
-          <Sparkles className="mx-auto h-20 w-20 text-amber-300" />
+          <Sparkles className="mx-auto h-12 w-12 text-amber-300 lg:h-20 lg:w-20" />
           <motion.h1
             animate={{ scale: [1, 1.045, 1] }}
             transition={{ duration: 1.7, repeat: Infinity }}
-            className="mt-4 text-7xl font-black text-amber-100"
+            className="mt-4 break-words text-4xl font-black text-amber-100 lg:text-7xl"
           >
             {winner ? `${winner.name} wins!` : "It’s a draw!"}
           </motion.h1>
-          <div className="mt-9 grid grid-cols-2 gap-6">
+          <div className="mt-5 grid grid-cols-2 gap-3 lg:mt-9 lg:gap-6">
             {[teams.blue, teams.red].map((t) => (
               <div
                 key={t.id}
-                className={`rounded-3xl border-2 p-7 ${
+                className={`rounded-2xl border-2 p-3 lg:rounded-3xl lg:p-7 ${
                   winner?.id === t.id
                     ? "border-amber-300 bg-amber-300/10"
                     : t.id === "red"
@@ -2318,22 +2326,22 @@ function Results({
                 }`}
               >
                 <p
-                  className={`text-3xl font-black ${
+                  className={`truncate text-sm font-black lg:text-3xl ${
                     t.id === "red" ? "text-rose-200" : "text-cyan-200"
                   }`}
                 >
                   {t.name}
                 </p>
-                <p className="mt-2 text-8xl font-black">{t.score}</p>
+                <p className="mt-2 text-4xl font-black lg:text-8xl">{t.score}</p>
               </div>
             ))}
           </div>
-          <div className="mt-9 flex flex-wrap justify-center gap-4">
-            <Action type="button" onClick={onPlayAgain} className="h-14 px-7 text-lg font-black">
+          <div className="mt-5 flex flex-col justify-center gap-3 lg:mt-9 lg:flex-row lg:gap-4">
+            <Action type="button" onClick={onPlayAgain} className="h-14 px-4 text-base font-black lg:px-7 lg:text-lg">
               <RotateCcw className="mr-2 h-5 w-5" />
               Play again
             </Action>
-            <Primary type="button" onClick={onHome}>
+            <Primary type="button" className="w-full lg:w-auto" onClick={onHome}>
               {backLabel} or press Enter
             </Primary>
           </div>
@@ -2356,8 +2364,8 @@ function TileBoard({
 }) {
   const chosen = tiles.find((t) => t.id === selected);
   return (
-    <div className="mystery-overlay absolute inset-0 z-40 flex flex-col rounded-3xl bg-[#03070d] p-7">
-      <h2 className="text-center text-4xl font-black">
+    <div className="mystery-overlay absolute inset-0 z-40 flex flex-col rounded-3xl bg-[#03070d] p-3 lg:p-7">
+      <h2 className="text-center text-2xl font-black lg:text-4xl">
         {phase === "idle"
           ? "Choose a mystery tile"
           : phase === "letter"
@@ -2365,12 +2373,12 @@ function TileBoard({
             : "Points won!"}
       </h2>
       {phase === "idle" && (
-        <p className="mt-3 text-center text-lg font-bold text-cyan-200">
+        <p className="mt-2 text-center text-sm font-bold text-cyan-200 lg:mt-3 lg:text-lg">
           Choose a letter: click it or press the matching letter key
         </p>
       )}
       <div
-        className={`mt-4 grid min-h-0 flex-1 auto-rows-fr gap-3 ${
+        className={`mt-3 grid min-h-0 flex-1 auto-rows-fr gap-2 lg:mt-4 lg:gap-3 ${
           tiles.length > 16 ? "grid-cols-5" : tiles.length > 9 ? "grid-cols-4" : "grid-cols-3"
         }`}
       >
@@ -2381,7 +2389,7 @@ function TileBoard({
             disabled={t.used || Boolean(selected)}
             onClick={() => choose(t)}
             animate={t.id === selected ? { scale: 1.1 } : { scale: 1 }}
-            className={`h-full min-h-0 cursor-pointer rounded-xl border border-white/15 text-4xl font-black disabled:cursor-not-allowed ${
+            className={`h-full min-h-0 cursor-pointer rounded-xl border border-white/15 text-2xl font-black disabled:cursor-not-allowed lg:text-4xl ${
               t.id === selected ? "bg-amber-300 text-slate-950" : t.used ? "opacity-20" : ""
             }`}
           >
@@ -2396,7 +2404,9 @@ function TileBoard({
         ))}
       </div>
       {phase === "points" && (
-        <p className="mt-3 text-center text-7xl font-black">+{chosen?.revealedPoints ?? 0}</p>
+        <p className="mt-2 text-center text-5xl font-black lg:mt-3 lg:text-7xl">
+          +{chosen?.revealedPoints ?? 0}
+        </p>
       )}
     </div>
   );
@@ -2420,7 +2430,7 @@ function Score({
   return (
     <motion.div
       animate={celebrating ? { scale: [1, 1.03, 1] } : { scale: 1 }}
-      className={`relative overflow-hidden rounded-3xl border bg-slate-900/80 p-5 text-center transition-all duration-200 ${
+      className={`relative min-w-0 overflow-hidden rounded-2xl border bg-slate-900/80 p-2 text-center transition-all duration-200 lg:rounded-3xl lg:p-5 ${
         isRed ? "border-rose-300" : "border-cyan-300"
       } ${
         active
@@ -2430,14 +2440,14 @@ function Score({
           : ""
       }`}
     >
-      <h2 className="text-4xl font-black">{team.name}</h2>
+      <h2 className="truncate text-base font-black lg:text-4xl">{team.name}</h2>
       <motion.div
         animate={{ height: `${fill}%` }}
         transition={{ duration: 3 }}
         className={`absolute inset-x-0 bottom-0 ${isRed ? "bg-rose-400/30" : "bg-cyan-300/25"}`}
       />
-      <p className="relative z-10 mt-32 text-8xl font-black">{team.score}</p>
-      {celebrating && <p className="relative z-10 text-5xl font-black">+{points}</p>}
+      <p className="relative z-10 mt-2 text-3xl font-black lg:mt-32 lg:text-8xl">{team.score}</p>
+      {celebrating && <p className="relative z-10 text-2xl font-black lg:text-5xl">+{points}</p>}
     </motion.div>
   );
 }

@@ -35,3 +35,49 @@
   background: #0f172a;
   color: white;
 }
+
+@media (max-height: 850px) {
+  .quiz-stage {
+    height: auto;
+    min-height: 100vh;
+    overflow-y: auto;
+    padding: 0.75rem;
+  }
+
+  .quiz-stage-grid {
+    height: auto;
+    grid-template-rows: auto auto auto;
+  }
+
+  .quiz-stage-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .quiz-stage-scores {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .quiz-stage-scores > div {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .quiz-stage-question {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .quiz-stage-footer {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .quiz-results {
+    overflow-y: auto;
+  }
+}
