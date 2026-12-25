@@ -45,6 +45,7 @@ import {
 } from "./quizspark-ui";
 import { PartyTimerReadout, usePartyTimeRemaining } from "./PartyTimer";
 import { useQuizSettings } from "./SettingsModal";
+import { quizSparkUrl } from "../lib/quizspark-url";
 
 const CHOICE_BADGES = [
   "bg-cyan-300 text-slate-950",
@@ -101,15 +102,17 @@ export function PartyStageView({
   const onSyncRef = useRef(onSyncSessionProgress);
   onSyncRef.current = onSyncSessionProgress;
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://quizspark.party";
-  const joinUrl = `${origin}/join/${joinCode}`;
-  const remoteUrl = `${origin}/sessions/${sessionId}/remote`;
+  const origin = typeof window !== "undefined"
+    ? quizSparkUrl("/", window.location.origin).replace(/\/$/, "")
+    : "https://quizspark.party";
+  const joinUrl = quizSparkUrl(`/join/${joinCode}`, typeof window !== "undefined" ? window.location.origin : undefined);
+  const remoteUrl = quizSparkUrl(`/sessions/${sessionId}/remote`, typeof window !== "undefined" ? window.location.origin : undefined);
 
   // Generate QR code for players to join
   useEffect(() => {
     if (typeof window === "undefined") return;
     let cancelled = false;
-    QRCode.toDataURL(`${window.location.origin}/join/${joinCode}`, {
+    QRCode.toDataURL(joinUrl, {
       width: 280,
       margin: 2,
       color: { dark: "#07111f", light: "#ffffff" },
@@ -123,13 +126,13 @@ export function PartyStageView({
     return () => {
       cancelled = true;
     };
-  }, [joinCode]);
+  }, [joinCode, joinUrl]);
 
   // Generate QR code for host remote control modal
   useEffect(() => {
     if (!remoteModalOpen || typeof window === "undefined") return;
     let cancelled = false;
-    QRCode.toDataURL(`${window.location.origin}/sessions/${sessionId}/remote`, {
+    QRCode.toDataURL(remoteUrl, {
       width: 220,
       margin: 2,
       color: { dark: "#07111f", light: "#ffffff" },
@@ -143,7 +146,7 @@ export function PartyStageView({
     return () => {
       cancelled = true;
     };
-  }, [remoteModalOpen, sessionId]);
+  }, [remoteModalOpen, sessionId, remoteUrl]);
 
   // Live WebSocket connection as authoritative "stage"
   useEffect(() => {
@@ -669,7 +672,7 @@ export function PartyStageView({
 
             {/* Question Card */}
             <section className="rounded-3xl border border-white/15 bg-slate-900/90 p-6 sm:p-8 lg:p-10">
-              <h1 className="text-3xl font-black leading-tight text-white sm:text-4xl lg:text-5xl">
+              <h1 className="text-3xl font-black leading-tight text-white sm:text-4xl lg:text-5xl 2xl:text-6xl">
                 {q.text}
               </h1>
 
@@ -712,7 +715,7 @@ export function PartyStageView({
                           >
                             {String.fromCharCode(65 + idx)}
                           </span>
-                          <span className="text-2xl font-black leading-snug text-white sm:text-3xl">
+                          <span className="text-2xl font-black leading-snug text-white sm:text-3xl lg:text-4xl">
                             {choice}
                           </span>
                         </div>
@@ -743,7 +746,7 @@ export function PartyStageView({
                   <p className="text-xs font-black uppercase tracking-widest text-emerald-300">
                     Explanation
                   </p>
-                  <p className="mt-1 text-lg font-bold leading-relaxed text-emerald-50">
+                  <p className="mt-1 text-lg font-bold leading-relaxed text-emerald-50 lg:text-2xl">
                     {q.explanation}
                   </p>
                 </div>

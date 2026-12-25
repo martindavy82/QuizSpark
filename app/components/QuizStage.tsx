@@ -90,6 +90,7 @@ import {
 } from "./quizspark-ui";
 import { PartyStageView } from "./PartyStageView";
 import { useQuizSettings } from "./SettingsModal";
+import { quizSparkUrl } from "../lib/quizspark-url";
 
 type ManagedTimer = {
   callback: () => void;
@@ -978,7 +979,10 @@ export function QuizStage({
   /* ── Generate QR code when the Remote Control modal is opened ── */
   useEffect(() => {
     if (!remoteModalOpen || !sessionId || typeof window === "undefined") return;
-    const url = `${window.location.origin}/sessions/${sessionId}/remote`;
+    const url = quizSparkUrl(
+      `/sessions/${sessionId}/remote`,
+      window.location.origin,
+    );
     let cancelled = false;
     QRCode.toDataURL(url, {
       width: 220,
@@ -1919,7 +1923,7 @@ export function QuizStage({
           <Progress value={((questionIndex + 1) / questions.length) * 100} />
         </header>
 
-        <div className="quiz-stage-board grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-[minmax(0,22fr)_minmax(0,56fr)_minmax(0,22fr)] lg:gap-5">
+        <div className="quiz-stage-board grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-[minmax(0,18fr)_minmax(0,64fr)_minmax(0,18fr)] lg:gap-5">
           <div className="quiz-stage-scores col-span-2 grid grid-cols-2 gap-3 lg:contents">
             <div className="lg:col-start-1 lg:row-start-1">
               <Score
@@ -1948,7 +1952,7 @@ export function QuizStage({
             >
               {teams[activeTeam].name} answering
             </p>
-            <h1 className="mb-4 mt-4 text-center text-2xl font-black leading-tight lg:mt-8 lg:text-4xl">
+            <h1 className="mb-4 mt-4 text-center text-2xl font-black leading-tight lg:mt-8 lg:text-5xl 2xl:text-6xl">
               {question.text}
             </h1>
             {phase === "answering" && (
@@ -1967,7 +1971,7 @@ export function QuizStage({
                     type="button"
                     disabled={phase !== "answering" || wrong || wrongFlash !== null}
                     onClick={() => selectAnswer(i)}
-                    className={`flex min-h-16 min-w-0 cursor-pointer items-center justify-center gap-2 break-words rounded-xl border p-2 text-base font-black transition disabled:cursor-not-allowed lg:min-h-28 lg:p-5 lg:text-2xl [@media(max-height:700px)]:min-h-16 [@media(max-height:850px)]:min-h-20 [@media(max-height:850px)]:p-3 ${
+                    className={`flex min-h-16 min-w-0 cursor-pointer items-center justify-center gap-2 break-words rounded-xl border p-2 text-base font-black transition disabled:cursor-not-allowed lg:min-h-28 lg:p-5 lg:text-3xl 2xl:text-4xl [@media(max-height:700px)]:min-h-16 [@media(max-height:850px)]:min-h-20 [@media(max-height:850px)]:p-3 ${
                       selectedAnswer === i ? "border-cyan-300" : "border-white/10"
                     } ${flash ? "bg-rose-400/25" : ""} ${
                       phase === "correct" && correct ? "bg-emerald-300/25" : ""
@@ -2010,7 +2014,9 @@ export function QuizStage({
               </>
             ) : phase === "scoring" ? (
               <>
-                <Message>Correct! {question.explanation}</Message>
+                <p className="mt-5 rounded-xl border border-white/15 p-4 text-center text-xl font-black text-emerald-100 lg:text-3xl 2xl:text-4xl">
+                  Correct! {question.explanation}
+                </p>
                 {!finalQuestion && (
                   <Button
                     type="button"
@@ -2199,7 +2205,10 @@ export function QuizStage({
                   readOnly
                   value={
                     typeof window !== "undefined"
-                      ? `${window.location.origin}/sessions/${sessionId}/remote`
+                      ? quizSparkUrl(
+                          `/sessions/${sessionId}/remote`,
+                          window.location.origin,
+                        )
                       : `/sessions/${sessionId}/remote`
                   }
                   onFocus={(e) => e.currentTarget.select()}
@@ -2210,7 +2219,10 @@ export function QuizStage({
                   onClick={async () => {
                     const url =
                       typeof window !== "undefined"
-                        ? `${window.location.origin}/sessions/${sessionId}/remote`
+                        ? quizSparkUrl(
+                            `/sessions/${sessionId}/remote`,
+                            window.location.origin,
+                          )
                         : `/sessions/${sessionId}/remote`;
                     try {
                       await navigator.clipboard.writeText(url);
@@ -2440,13 +2452,13 @@ function Score({
           : ""
       }`}
     >
-      <h2 className="truncate text-base font-black lg:text-4xl">{team.name}</h2>
+      <h2 className="truncate text-base font-black lg:text-3xl 2xl:text-4xl">{team.name}</h2>
       <motion.div
         animate={{ height: `${fill}%` }}
         transition={{ duration: 3 }}
         className={`absolute inset-x-0 bottom-0 ${isRed ? "bg-rose-400/30" : "bg-cyan-300/25"}`}
       />
-      <p className="relative z-10 mt-2 text-3xl font-black lg:mt-32 lg:text-8xl">{team.score}</p>
+      <p className="relative z-10 mt-2 text-3xl font-black lg:mt-24 lg:text-7xl 2xl:mt-32 2xl:text-8xl">{team.score}</p>
       {celebrating && <p className="relative z-10 text-2xl font-black lg:text-5xl">+{points}</p>}
     </motion.div>
   );
