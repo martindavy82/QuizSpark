@@ -9,6 +9,7 @@ import { requireUser } from "../lib/guards.server";
 import { getDb, schema } from "../lib/db.server";
 import { signOut } from "../lib/auth.client";
 import { clearOfflineUserCache } from "../lib/offline.client";
+import { listBlockedUsers, unblockUser } from "../lib/safety.server";
 import { Action, Field, Header, Panel, Primary, Shell } from "../components/quizspark-ui";
 
 export function meta({}: Route.MetaArgs) {
@@ -28,6 +29,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
   const hasPassword = accounts.some((a) => a.providerId === "credential" && Boolean(a.password));
   const hasGoogle = accounts.some((a) => a.providerId === "google");
+  const blockedUsers = await listBlockedUsers(env.DB, user.id);
 
   return {
     profile: {
@@ -37,6 +39,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     },
     hasPassword,
     hasGoogle,
+    blockedUsers,
+    blockedLink: new URL(request.url).searchParams.has("blocked"),
   };
 }
 
@@ -44,6 +48,18 @@ export async function action({ request }: Route.ActionArgs) {
   const user = await requireUser(env as unknown as AuthEnv, request);
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "update-profile");
+
+  if (intent === "unblock-user") {
+    if (request.headers.get("origin") !== new URL(request.url).origin) {
+      return { section: "blocked" as const, ok: false as const, message: "Invalid request origin." };
+    }
+    const blockedId = form.get("blockedId");
+    if (typeof blockedId !== "string" || !blockedId) {
+      return { section: "blocked" as const, ok: false as const, message: "User not found." };
+    }
+    await unblockUser(env.DB, user.id, blockedId);
+    return { section: "blocked" as const, ok: true as const, message: "User unblocked." };
+  }
 
   if (intent === "ack-admin-notice") {
     await getDb(env.DB)
@@ -170,7 +186,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function Account({ loaderData, actionData }: Route.ComponentProps) {
-  const { profile, hasPassword, hasGoogle } = loaderData;
+  const { profile, hasPassword, hasGoogle, blockedUsers, blockedLink } = loaderData;
   const nav = useNavigation();
   const busy = nav.state !== "idle";
 
@@ -243,6 +259,34 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
             {busy ? "Saving…" : "Save changes"}
           </Primary>
         </Form>
+      </Panel>
+
+      <Panel>
+        <div id="blocked-users" className="space-y-4">
+          <h2 className="text-2xl font-black text-cyan-200">Blocked users</h2>
+          <p className="text-sm text-slate-400">
+            Their shared quizzes are hidden from your account while online. Previously copied quizzes
+            and older pages saved offline may still be visible. Blocking does not affect other users.
+          </p>
+          {blockedLink && actionData?.section !== "blocked" && (
+            <p className="text-amber-200">You have blocked the creator of that quiz.</p>
+          )}
+          {actionData?.section === "blocked" && (
+            <p role="status" className={actionData.ok ? "text-emerald-200" : "text-rose-200"}>
+              {actionData.message}
+            </p>
+          )}
+          {blockedUsers.length === 0 ? (
+            <p className="text-slate-400">You haven’t blocked anyone.</p>
+          ) : blockedUsers.map((blocked) => (
+            <Form key={blocked.id} method="post" className="flex items-center justify-between gap-3" replace>
+              <input type="hidden" name="intent" value="unblock-user" />
+              <input type="hidden" name="blockedId" value={blocked.id} />
+              <span className="font-bold text-white">{blocked.name}</span>
+              <Action type="submit" disabled={busy}>Unblock</Action>
+            </Form>
+          ))}
+        </div>
       </Panel>
 
       <Panel>

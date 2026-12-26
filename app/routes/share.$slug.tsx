@@ -1,12 +1,13 @@
 import { env } from "cloudflare:workers";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, redirect, useNavigate } from "react-router";
 import { ArrowLeft, Copy, Download, Play } from "lucide-react";
 
 import type { Route } from "./+types/share.$slug";
 import type { AuthEnv } from "../lib/auth.server";
 import { getAppUser } from "../lib/guards.server";
 import { getSharedQuizBySlug } from "../lib/quizzes.server";
+import { isUserBlocked } from "../lib/safety.server";
 import { getActiveSessionForQuiz } from "../lib/sessions.server";
 import { buildSingleQuizExport, formatEditedAt, isQuizPlayable, type Quiz } from "../lib/quiz";
 import { downloadJsonFile } from "../lib/sound.client";
@@ -21,6 +22,7 @@ import {
   TopBar,
 } from "../components/quizspark-ui";
 import { useQuizSettings } from "../components/SettingsModal";
+import { SharedQuizSafety } from "../components/SharedQuizSafety";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: loaderData ? `${loaderData.quiz.title} — QuizSpark` : "Shared Quiz — QuizSpark" }];
@@ -32,6 +34,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const quiz = await getSharedQuizBySlug(env.DB, slug);
   if (!quiz) throw new Response("Shared quiz not found", { status: 404 });
   const user = await getAppUser(env as unknown as AuthEnv, request);
+  if (user && await isUserBlocked(env.DB, user.id, quiz.ownerId)) {
+    throw redirect("/account?blocked=1#blocked-users");
+  }
   const activeSession = user ? await getActiveSessionForQuiz(env.DB, user.id, quiz.id) : null;
   return { user, quiz, activeSession };
 }
@@ -160,6 +165,14 @@ export default function SharedQuizDetail({ loaderData }: Route.ComponentProps) {
             Export .quiz.json
           </Action>
         </div>
+        {user?.id !== quiz.ownerId && quiz.shareSlug && (
+          <SharedQuizSafety
+            slug={quiz.shareSlug}
+            ownerName={quiz.ownerName || "QuizSpark Host"}
+            signedIn={Boolean(user)}
+            onBlocked={() => navigate("/explore", { state: { blocked: true } })}
+          />
+        )}
       </Panel>
 
       <section className="mt-8" aria-labelledby="shared-quiz-questions-title">

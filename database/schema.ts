@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /**
  * QuizSpark database schema (Drizzle + Cloudflare D1).
@@ -160,6 +160,21 @@ export const userActivity = sqliteTable("user_activity", {
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
   lastSignInAt: text("last_sign_in_at").notNull(),
+});
+
+export const blockedUser = sqliteTable(
+  "blocked_user",
+  {
+    blockerId: text("blocker_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    blockedId: text("blocked_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.blockerId, table.blockedId] })],
+);
+
+export const safetySubmission = sqliteTable("safety_submission", {
+  userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  lastSubmittedAt: integer("last_submitted_at").notNull(),
 });
 
 export const adminNotice = sqliteTable("admin_notice", {

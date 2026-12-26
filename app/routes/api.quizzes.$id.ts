@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import type { Route } from "./+types/api.quizzes.$id";
 import type { AuthEnv } from "../lib/auth.server";
 import { getAppUser, requireApiUser } from "../lib/guards.server";
+import { isUserBlocked } from "../lib/safety.server";
 import type {
   QuizQuestion,
   QuizVisibility,
@@ -53,6 +54,10 @@ export async function action({ request, params }: Route.ActionArgs) {
 
     if (intent === "duplicate" || intent === "clone") {
       const user = await requireApiUser(env as unknown as AuthEnv, request);
+      const existing = await getQuizById(env.DB, quizId);
+      if (existing && await isUserBlocked(env.DB, user.id, existing.ownerId)) {
+        return Response.json({ error: "You have blocked this quiz's creator." }, { status: 403 });
+      }
       const quiz = await cloneQuizForUser(env.DB, user.id, quizId);
       if (!quiz) return Response.json({ error: "Quiz not found or private." }, { status: 404 });
       return Response.json({ quiz }, { status: 201 });

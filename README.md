@@ -14,6 +14,7 @@ QuizSpark is a team-based quiz creation, sharing, and presentation web applicati
 - **Full Desktop JSON Compatibility:** Import existing QuizSpark `.quiz.json` (v1 & v2), full library backups (`quiz-show-library`), and question-bank backups (`quiz-show-question-bank`), and export back to JSON at any time.
 - **Reusable Question Bank:** Cloud-saved per-user bank with duplicate wording protection, category filtering, search, sort, inline editing, undo delete, and JSON backup/restore.
 - **Shared & Public Quizzes (`/explore` & `/share/:slug`):** Share any completed quiz as **Unlisted** (anyone with link) or **Public** (listed in the community catalog). Anyone can play shared quizzes directly, and signed-in hosts can copy one into their own library to customise.
+- **Reports & Personal Blocks:** Signed-in users can report a shared quiz creator or block them with a required reason. Reports and block notifications are sent to `support@quizspark.party` through Resend; blocked creators' shared quizzes are hidden for that account, and users can unblock them under Account.
 - **Full Presenter Stage & Cross-Device Session Tracking:** Two-team Blue vs. Red gameplay, Standard & Mystery tile scoring, balanced score-bag math, 50/50 decisive two-tile finale, Keep Trying / One Chance modes, pause-safe timers, desktop fullscreen presentation, keyboard shortcuts (`A–D`/`1–4`, `Enter`, `U`/`Backspace` Undo, `R` Redo, `Space` Pause), sound effects, persistent **Undo & Redo** without losing running scores, mid-game *Return to edit* / *Return to game*, and D1 session resume from any device.
 - **Second-Device Remote Control (`QuizRoom` Durable Object + WebSockets):** Control a live quiz presenting on a laptop/projector from your phone or iPad signed into the same account (`/sessions/:id/remote`, with a scannable **QR code** right inside the Stage's Remote dialog) — supports both Classic 2-Team quizzes and Audience Party rooms, with a responsive 1-column phone layout, 2-column iPad dashboard, and private host answer key & explanation.
 - **Audience Party Mode (`/join` & `/join/:code`):** Switch any quiz to **Audience Party** on Game Setup so players join straight from their phones via QR code or a 4-character room code with **zero login**. Features optional 10–60 second question timers (or host-controlled timing with the timer off), changeable answers until voting closes, synchronized countdowns on player, presenter, and remote screens, configurable **Standard (10 pts)** vs. **Speed-Weighted (10–20 pts)** scoring with 5, 10, 15, 20, or 25-second bonus windows, silent gameplay without sound effects or sound controls, presenter pause/replay controls, configurable **Auto-generated safe names** (with 1-tap reroll) vs. **Custom names**, room lock & kick moderation, animated vote distribution bars, live leaderboards, and a final Top 3 podium.
@@ -21,6 +22,12 @@ QuizSpark is a team-based quiz creation, sharing, and presentation web applicati
 - **Desktop Apps & Downloads:** Download the Windows installer or universal macOS `.dmg` from the website's **Download app** page. The installed Tauri app loads the live website, so most interface changes appear after restarting the app without installing a new version. The download link is hidden in the desktop app and on phones/tablets.
 - **Automated Deployment:** GitHub Actions tests, typechecks, applies D1 migrations, and deploys the live web app to Cloudflare Workers when changes are pushed to `main`.
 - **Admin Portal (`/admin`):** Review last sign-in, last quiz activity, and quiz-session counts; manage admin roles with self-role and last-admin protection; send persistent in-app account warnings; unpublish or permanently delete public quizzes; and permanently delete user accounts after sending a warning. Account deletion removes the user's quizzes, sessions, saved question bank, settings, and sign-in records.
+
+### Reporting and blocking shared quiz creators
+
+- On a shared quiz card or preview, signed-in users can choose **Report user** or **Block user** and enter a reason. Both actions notify `support@quizspark.party` with the reason, the relevant quiz and the sender's account details; the creator is not notified.
+- A personal block hides that creator's shared quizzes from the signed-in user's catalogue, preview and play pages. It does not restrict the creator for anyone else, remove quizzes already copied to the user's library, or guarantee that older pages cached offline are hidden. Users can reverse a block under **Account → Blocked users**.
+- Notifications use the configured Resend sender and API key. If sending fails, the user sees an error and a block is not saved. Submissions are limited to one per account per minute. Configure `support@` forwarding and verify delivery after deployment.
 
 ---
 
@@ -211,7 +218,7 @@ If you ever deploy QuizSpark to a fresh Cloudflare account or staging Worker:
 2. **Upload production secrets** (all prefixed with `QUIZSPARK_` so they stay distinguishable across apps):
    ```sh
    npx wrangler secret put QUIZSPARK_BETTER_AUTH_SECRET    # required (openssl rand -base64 32)
-   npx wrangler secret put QUIZSPARK_RESEND_API_KEY        # required for verification/reset emails
+   npx wrangler secret put QUIZSPARK_RESEND_API_KEY        # required for verification, reset and safety emails
    npx wrangler secret put QUIZSPARK_GOOGLE_CLIENT_ID      # optional: enables Google sign-in
    npx wrangler secret put QUIZSPARK_GOOGLE_CLIENT_SECRET  # optional: enables Google sign-in
    npx wrangler secret put QUIZSPARK_TURNSTILE_SECRET_KEY  # optional: enables Turnstile spam check

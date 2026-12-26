@@ -9,6 +9,7 @@ export default [
 
   // QuizSpark JSON APIs
   route("api/ai-quiz", "routes/api.ai-quiz.ts"),
+  route("api/safety", "routes/api.safety.ts"),
   route("api/quizzes", "routes/api.quizzes.ts"),
   route("api/quizzes/:id", "routes/api.quizzes.$id.ts"),
   route("api/bank", "routes/api.bank.ts"),

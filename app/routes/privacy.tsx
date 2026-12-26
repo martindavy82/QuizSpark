@@ -70,6 +70,11 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
               scores, and progress) that you save to your account.
             </li>
             <li>
+              <strong>Reports and blocks:</strong> If you report or block a quiz creator, your
+              reason, account details and the shared quiz details are emailed to QuizSpark support.
+              Your personal block list is stored with your account.
+            </li>
+            <li>
               <strong>Session cookies:</strong> Strictly necessary HTTP-only session cookies to keep
               you signed in. We do not use advertising trackers or third-party analytics cookies.
             </li>
@@ -98,6 +103,7 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
               To display your chosen display name as the author on quizzes you explicitly choose to
               share as Unlisted or Public.
             </li>
+            <li>To review reports and hide blocked creators’ shared quizzes from your account.</li>
             <li>
               To send essential transactional emails (email verification and password reset links).
               We never send marketing emails or sell your data.
@@ -110,7 +116,7 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
           <p className="leading-relaxed text-slate-300">
             QuizSpark runs on <strong>Cloudflare Workers &amp; Cloudflare D1</strong> (Western
             Europe region) for hosting and database storage, uses <strong>Resend</strong> to deliver
-            verification and password-reset emails, and optionally uses{" "}
+            verification, password-reset and safety notification emails, and optionally uses{" "}
             <strong>Google OAuth</strong> (only if you choose “Continue with Google”) and{" "}
             <strong>Cloudflare Turnstile</strong> for bot protection. AI quiz requests are processed
             by <strong>Cloudflare Workers AI</strong>.
@@ -121,7 +127,7 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
           <h2 className="text-2xl font-black text-cyan-200">5. Your choices &amp; data deletion</h2>
           <p className="leading-relaxed text-slate-300">
             You can edit your display name, export all of your quizzes and question bank as JSON,
-            change any shared quiz back to Private, or delete individual quizzes and banked
+            change any shared quiz back to Private, unblock users from your account, or delete individual quizzes and banked
             questions at any time inside QuizSpark. To request full deletion of your account and
             associated data, please email{" "}
             <a

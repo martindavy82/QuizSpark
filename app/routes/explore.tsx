@@ -1,12 +1,13 @@
 import { env } from "cloudflare:workers";
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate, useRevalidator } from "react-router";
 import { Copy, Eye, Globe, Play } from "lucide-react";
 
 import type { Route } from "./+types/explore";
 import type { AuthEnv } from "../lib/auth.server";
 import { getAppUser } from "../lib/guards.server";
 import { listPublicQuizzes } from "../lib/quizzes.server";
+import { listBlockedUsers } from "../lib/safety.server";
 import type { Quiz } from "../lib/quiz";
 import {
   Action,
@@ -20,6 +21,7 @@ import {
   TopBar,
 } from "../components/quizspark-ui";
 import { useQuizSettings } from "../components/SettingsModal";
+import { SharedQuizSafety } from "../components/SharedQuizSafety";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Shared quizzes — QuizSpark" }];
@@ -27,17 +29,26 @@ export function meta({}: Route.MetaArgs) {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const user = await getAppUser(env as unknown as AuthEnv, request);
-  const quizzes = await listPublicQuizzes(env.DB);
-  return { user, quizzes };
+  const [allQuizzes, blockedUsers] = await Promise.all([
+    listPublicQuizzes(env.DB),
+    user ? listBlockedUsers(env.DB, user.id) : [],
+  ]);
+  const blockedIds = new Set(blockedUsers.map((blocked) => blocked.id));
+  const quizzes = allQuizzes.filter((quiz) => !blockedIds.has(quiz.ownerId));
+  return { user, quizzes, hasBlockedUsers: blockedIds.size > 0 };
 }
 
 export default function Explore({ loaderData }: Route.ComponentProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const revalidator = useRevalidator();
   const { openSettings } = useQuizSettings();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState("newest");
-  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(
+    location.state?.blocked ? { ok: true, text: "User blocked. You can unblock them in your account." } : null,
+  );
   const [cloningId, setCloningId] = useState<string | null>(null);
 
   const categories = useMemo(
@@ -151,7 +162,9 @@ export default function Explore({ loaderData }: Route.ComponentProps) {
           <h2 className="mt-4 text-2xl font-black">No shared quizzes yet</h2>
           <p className="mt-2 text-slate-400">
             {loaderData.quizzes.length === 0
-              ? "Be the first! Open any completed quiz in your library and click Share to publish it here."
+              ? loaderData.hasBlockedUsers
+                ? "There are no shared quizzes to show. Quizzes from creators you have blocked are hidden."
+                : "Be the first! Open any completed quiz in your library and click Share to publish it here."
               : "No shared quizzes match your search or category filter."}
           </p>
         </div>
@@ -214,6 +227,17 @@ export default function Explore({ loaderData }: Route.ComponentProps) {
                     </Button>
                   </Link>
                 </div>
+                {loaderData.user?.id !== q.ownerId && (
+                  <SharedQuizSafety
+                    slug={q.shareSlug}
+                    ownerName={q.authorName}
+                    signedIn={Boolean(loaderData.user)}
+                    onBlocked={() => {
+                      setNotice({ ok: true, text: "User blocked. You can unblock them in your account." });
+                      revalidator.revalidate();
+                    }}
+                  />
+                )}
               </CardContent>
             </Card>
           ))}

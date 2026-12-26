@@ -1,9 +1,11 @@
 import { env } from "cloudflare:workers";
+import { redirect } from "react-router";
 
 import type { Route } from "./+types/share.$slug.play";
 import type { AuthEnv } from "../lib/auth.server";
 import { getAppUser } from "../lib/guards.server";
 import { getSharedQuizBySlug } from "../lib/quizzes.server";
+import { isUserBlocked } from "../lib/safety.server";
 import { getActiveSessionForQuiz, getSessionByIdForUser } from "../lib/sessions.server";
 import { QuizStage } from "../components/QuizStage";
 
@@ -18,6 +20,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   if (!quiz) throw new Response("Shared quiz not found", { status: 404 });
 
   const user = await getAppUser(env as unknown as AuthEnv, request);
+  if (user && await isUserBlocked(env.DB, user.id, quiz.ownerId)) {
+    throw redirect("/account?blocked=1#blocked-users");
+  }
   const url = new URL(request.url);
   const requestedSessionId = url.searchParams.get("session");
   const resumeFlag = url.searchParams.get("resume") === "1";
