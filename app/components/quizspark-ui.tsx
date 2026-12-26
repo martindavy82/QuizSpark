@@ -11,7 +11,6 @@ import {
 } from "react";
 import { Link, useLocation } from "react-router";
 import {
-  Download,
   Expand,
   Globe,
   Library,
@@ -21,10 +20,10 @@ import {
   Shield,
   User,
   Users,
+  WifiOff,
 } from "lucide-react";
 
 import type { AppUser } from "../lib/guards.server";
-import { shouldShowDesktopDownload } from "../lib/desktop-downloads";
 
 /** Signature QuizSpark bright yellow hover highlight. */
 export const H = "transition-colors hover:bg-yellow-300 hover:text-slate-950";
@@ -420,11 +419,6 @@ export function TopBar({
   onOpenSettings: () => void;
 }) {
   const { pathname } = useLocation();
-  const [showDownload, setShowDownload] = useState(false);
-
-  useEffect(() => {
-    setShowDownload(shouldShowDesktopDownload(navigator, window));
-  }, []);
 
   const linkCls = (active: boolean) =>
     `inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-black transition ${
@@ -447,12 +441,10 @@ export function TopBar({
           <Library className="h-4 w-4" />
           {user ? "My library" : "Home"}
         </Link>
-        {showDownload && (
-          <Link to="/download" className={linkCls(pathname === "/download")}>
-            <Download className="h-4 w-4" />
-            Download app
-          </Link>
-        )}
+        <Link to="/download" className={linkCls(pathname === "/download")}>
+          <WifiOff className="h-4 w-4" />
+          Offline guide
+        </Link>
         <Tooltip
           tooltip="Browse quizzes shared by others. Preview the questions, copy a quiz to your library, or play it."
           align="left"
