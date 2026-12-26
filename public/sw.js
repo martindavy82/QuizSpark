@@ -3,7 +3,7 @@
  * and previously loaded / pre-warmed quizzes.
  */
 
-const STATIC_CACHE = "quizspark-static-v1";
+const STATIC_CACHE = "quizspark-static-v2";
 const RUNTIME_CACHE = "quizspark-runtime-v1";
 
 const PRECACHE_URLS = [

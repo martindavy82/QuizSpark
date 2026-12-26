@@ -2,8 +2,13 @@
   "name": "QuizSpark",
   "short_name": "QuizSpark",
   "description": "Team-based quiz creation, sharing, and live presentation web app.",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["education", "entertainment", "games"],
   "background_color": "#07111f",
   "theme_color": "#07111f",
   "icons": [
@@ -12,6 +17,27 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/pwa-classic-preview.png",
+      "sizes": "1366x768",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Classic two-team quiz presentation"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Join a live room",
+      "short_name": "Join room",
+      "url": "/join"
+    },
+    {
+      "name": "Browse shared quizzes",
+      "short_name": "Shared quizzes",
+      "url": "/explore"
     }
   ]
 }
