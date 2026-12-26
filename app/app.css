@@ -144,6 +144,19 @@
 }
 
 @media (min-width: 1200px) and (min-height: 600px) {
+  .quiz-stage-grid {
+    row-gap: 0.5rem;
+  }
+
+  .quiz-stage-round {
+    font-size: clamp(1.25rem, 2.5vh, 1.875rem);
+  }
+
+  .quiz-stage-progress {
+    margin-top: 0;
+    font-size: clamp(1.875rem, 3.5vh, 2.75rem);
+  }
+
   .quiz-stage-board {
     grid-template-columns: minmax(0, 12fr) minmax(0, 76fr) minmax(0, 12fr);
   }
@@ -167,6 +180,141 @@
     min-height: 11vh;
     font-size: max(1.65rem, min(3vw, 4.5vh));
   }
+
+  .quiz-stage-feedback {
+    font-size: max(2rem, 3.5vh);
+  }
+
+  .mystery-title,
+  .mystery-tile {
+    font-size: clamp(2.25rem, 5vh, 4.5rem);
+  }
+
+  .quiz-results-card {
+    max-width: 90rem;
+  }
+
+  .quiz-results-name {
+    font-size: max(2.25rem, 3.5vh);
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .quiz-results-score {
+    font-size: max(7rem, 10vh);
+  }
+
+  .party-question-category,
+  .party-question-progress {
+    font-size: clamp(1.125rem, 2.2vh, 1.75rem);
+  }
+
+  .party-vote-percent {
+    font-size: clamp(1.5rem, 3.5vh, 3rem);
+  }
+
+  .party-vote-count,
+  .party-explanation > p:first-child {
+    font-size: clamp(0.875rem, 1.8vh, 1.25rem);
+  }
+
+  .party-explanation > p:last-child {
+    font-size: clamp(1.5rem, 3vh, 2.75rem);
+    overflow-wrap: anywhere;
+  }
+
+  .party-question-revealed {
+    gap: 0.75rem;
+  }
+
+  .party-question-revealed .party-question-card {
+    padding: 1.25rem;
+  }
+
+  .party-question-revealed .party-question-card > h1 {
+    font-size: clamp(2.5rem, 3vw, 4rem);
+    line-height: 1.1;
+  }
+
+  .party-question-revealed .party-choices {
+    margin-top: 1rem;
+    gap: 0.5rem;
+  }
+
+  .party-question-revealed .party-choices > div {
+    padding: 0.75rem;
+  }
+
+  .party-question-revealed .party-choice-text {
+    font-size: clamp(1.75rem, 2vw, 3rem);
+  }
+
+  .party-question-revealed .party-explanation {
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .party-leaderboard,
+  .party-results {
+    max-width: 90rem;
+  }
+
+  .party-leaderboard h1,
+  .party-results h1 {
+    font-size: clamp(2.5rem, 5vh, 5rem);
+    overflow-wrap: anywhere;
+  }
+
+  .party-leaderboard-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .party-leaderboard-list > * {
+    margin: 0;
+  }
+
+  .party-player-name {
+    font-size: clamp(1.875rem, 3vh, 3rem);
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .party-player-score {
+    font-size: clamp(2.5rem, 4vh, 4rem);
+  }
+
+  .party-podium {
+    max-width: 80rem;
+  }
+
+  .party-place {
+    font-size: clamp(1rem, 2vh, 1.5rem);
+  }
+
+  .party-standings {
+    max-width: 80rem;
+  }
+
+  .party-standings-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .party-standings-list > * {
+    margin: 0;
+  }
+
+  .party-standings-row {
+    font-size: clamp(1.125rem, 2.2vh, 1.75rem);
+  }
+
+  .party-standings-name {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
 }
 
 @media (min-width: 1200px) and (max-width: 1600px) and (max-height: 900px) and (min-height: 600px) {
@@ -182,7 +330,7 @@
   .quiz-stage-feedback {
     margin-top: 0.5rem;
     padding: 0.5rem;
-    font-size: 1.5rem;
+    font-size: 1.65rem;
   }
 
   .quiz-stage-footer > div:first-child {
@@ -191,6 +339,15 @@
 
   .quiz-stage-footer > div:first-child button {
     padding-block: 0.375rem;
+  }
+
+  .party-leaderboard-row {
+    padding-block: 0.625rem;
+  }
+
+  .party-stage-footer > div > div,
+  .party-stage-footer button {
+    padding-block: 0.25rem;
   }
 }
 

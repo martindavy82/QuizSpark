@@ -305,9 +305,9 @@ export function Choice({
   );
 }
 
-export function Message({ children }: { children: ReactNode }) {
+export function Message({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <p className="mt-5 rounded-xl border border-white/15 p-4 text-center text-xl font-black text-emerald-100">
+    <p className={`mt-5 rounded-xl border border-white/15 p-4 text-center text-xl font-black text-emerald-100 ${className}`}>
       {children}
     </p>
   );

@@ -635,15 +635,15 @@ export function PartyStageView({
 
         {/* ── PHASE 2 & 3: VOTING OPEN & REVEALED ── */}
         {(phase === "voting" || phase === "revealed") && q && (
-          <div className="party-question-layout flex flex-col gap-6">
+          <div className={`party-question-layout flex flex-col gap-6 ${phase === "revealed" ? "party-question-revealed" : ""}`}>
             {/* Progress + Status Row */}
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="rounded-xl border border-cyan-300/35 bg-cyan-300/15 px-3.5 py-1 text-sm font-black uppercase tracking-wider text-cyan-200 2xl:text-xl">
+                  <span className="party-question-category rounded-xl border border-cyan-300/35 bg-cyan-300/15 px-3.5 py-1 text-sm font-black uppercase tracking-wider text-cyan-200 2xl:text-xl">
                     {q.category || "General"}
                   </span>
-                  <span className="text-base font-black text-slate-300 2xl:text-xl">
+                  <span className="party-question-progress text-base font-black text-slate-300 2xl:text-xl">
                     Question {qIndex + 1} of {totalQ}
                   </span>
                 </div>
@@ -722,7 +722,7 @@ export function PartyStageView({
                           >
                             {String.fromCharCode(65 + idx)}
                           </span>
-                          <span className="min-w-0 text-2xl font-black leading-snug text-white [overflow-wrap:anywhere] sm:text-3xl lg:text-[clamp(2rem,2.4vw,4rem)]">
+                          <span className="party-choice-text min-w-0 text-2xl font-black leading-snug text-white [overflow-wrap:anywhere] sm:text-3xl lg:text-[clamp(2rem,2.4vw,4rem)]">
                             {choice}
                           </span>
                         </div>
@@ -730,13 +730,13 @@ export function PartyStageView({
                         {phase === "revealed" && (
                           <div className="shrink-0 text-right">
                             <p
-                              className={`text-2xl font-black ${
+                              className={`party-vote-percent text-2xl font-black ${
                                 isCorrect ? "text-emerald-200" : "text-slate-200"
                               }`}
                             >
                               {pct}%
                             </p>
-                            <p className="text-xs font-bold text-slate-300">
+                            <p className="party-vote-count text-xs font-bold text-slate-300">
                               {count} {count === 1 ? "vote" : "votes"}
                             </p>
                           </div>
@@ -749,7 +749,7 @@ export function PartyStageView({
 
               {/* Explanation callout after reveal */}
               {phase === "revealed" && q.explanation && (
-                <div className="mt-6 rounded-2xl border border-emerald-300/30 bg-emerald-300/10 p-5">
+                <div className="party-explanation mt-6 rounded-2xl border border-emerald-300/30 bg-emerald-300/10 p-5">
                   <p className="text-xs font-black uppercase tracking-widest text-emerald-300">
                     Explanation
                   </p>
@@ -824,7 +824,7 @@ export function PartyStageView({
 
         {/* ── PHASE 4: LEADERBOARD ── */}
         {phase === "leaderboard" && (
-          <section className="mx-auto w-full max-w-4xl space-y-6 rounded-3xl border border-amber-300/35 bg-slate-900/90 p-6 sm:p-8">
+          <section className="party-leaderboard mx-auto w-full max-w-4xl space-y-6 rounded-3xl border border-amber-300/35 bg-slate-900/90 p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <Trophy className="h-10 w-10 text-amber-300" />
@@ -854,14 +854,14 @@ export function PartyStageView({
                 No players in the room yet.
               </p>
             ) : (
-              <div className="space-y-3">
+              <div className="party-leaderboard-list space-y-3">
                 {leaderboard.slice(0, 8).map((entry, idx) => (
                   <motion.div
                     key={entry.playerId}
                     initial={{ opacity: 0, x: -16 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: idx * 0.05 }}
-                    className={`flex items-center justify-between gap-4 rounded-2xl border px-5 py-4 ${
+                    className={`party-leaderboard-row flex min-w-0 items-center justify-between gap-4 rounded-2xl border px-5 py-4 ${
                       entry.rank === 1
                         ? "border-amber-300/60 bg-amber-300/15"
                         : entry.rank === 2
@@ -876,7 +876,7 @@ export function PartyStageView({
                         #{entry.rank}
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-2xl font-black text-white">{entry.name}</p>
+                        <p className="party-player-name truncate text-2xl font-black text-white">{entry.name}</p>
                         <div className="mt-0.5 flex items-center gap-3 text-xs font-bold text-slate-300">
                           <span>{entry.correctCount} correct</span>
                           {entry.streak >= 2 && (
@@ -889,7 +889,7 @@ export function PartyStageView({
                     </div>
 
                     <div className="shrink-0 text-right">
-                      <p className="text-3xl font-black text-cyan-200">{entry.score}</p>
+                      <p className="party-player-score text-3xl font-black text-cyan-200">{entry.score}</p>
                       {entry.lastRoundPoints > 0 && (
                         <p className="text-xs font-black text-emerald-300">
                           +{entry.lastRoundPoints} this round
@@ -905,7 +905,7 @@ export function PartyStageView({
 
         {/* ── PHASE 5: FINAL PODIUM / RESULTS ── */}
         {phase === "results" && (
-          <section className="mx-auto w-full max-w-5xl space-y-8 rounded-3xl border-2 border-amber-300/45 bg-slate-900/90 p-6 text-center sm:p-10">
+          <section className="party-results mx-auto w-full max-w-5xl space-y-8 rounded-3xl border-2 border-amber-300/45 bg-slate-900/90 p-6 text-center sm:p-10">
             <div>
               <Crown className="mx-auto h-16 w-16 text-amber-300" />
               <p className="mt-2 text-xs font-black uppercase tracking-widest text-amber-300">
@@ -918,17 +918,17 @@ export function PartyStageView({
 
             {/* Top 3 Podium */}
             {leaderboard.length > 0 && (
-              <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-3 sm:items-end">
+              <div className="party-podium mx-auto grid max-w-3xl gap-4 sm:grid-cols-3 sm:items-end">
                 {/* 2nd place */}
                 {leaderboard[1] && (
                   <div className="order-2 rounded-3xl border border-cyan-300/40 bg-cyan-300/10 p-5 sm:order-1">
-                    <p className="text-sm font-black uppercase tracking-wider text-cyan-200">
+                    <p className="party-place text-sm font-black uppercase tracking-wider text-cyan-200">
                       2nd Place
                     </p>
-                    <p className="mt-2 truncate text-2xl font-black text-white">
+                    <p className="party-player-name mt-2 truncate text-2xl font-black text-white">
                       {leaderboard[1].name}
                     </p>
-                    <p className="mt-1 text-3xl font-black text-cyan-200">
+                    <p className="party-player-score mt-1 text-3xl font-black text-cyan-200">
                       {leaderboard[1].score}
                     </p>
                     <p className="mt-1 text-xs font-bold text-slate-300">
@@ -939,13 +939,13 @@ export function PartyStageView({
 
                 {/* 1st place */}
                 <div className="order-1 rounded-3xl border-2 border-amber-300 bg-amber-300/15 p-6 shadow-[0_0_40px_rgba(252,211,77,0.2)] sm:order-2 sm:py-8">
-                  <p className="text-sm font-black uppercase tracking-wider text-amber-200">
+                  <p className="party-place text-sm font-black uppercase tracking-wider text-amber-200">
                     1st Place
                   </p>
-                  <p className="mt-2 truncate text-3xl font-black text-white">
+                  <p className="party-player-name mt-2 truncate text-3xl font-black text-white">
                     {leaderboard[0].name}
                   </p>
-                  <p className="mt-1 text-4xl font-black text-amber-300">{leaderboard[0].score}</p>
+                  <p className="party-player-score mt-1 text-4xl font-black text-amber-300">{leaderboard[0].score}</p>
                   <p className="mt-1 text-xs font-bold text-amber-100/80">
                     {leaderboard[0].correctCount} / {totalQ} right
                   </p>
@@ -954,13 +954,13 @@ export function PartyStageView({
                 {/* 3rd place */}
                 {leaderboard[2] && (
                   <div className="order-3 rounded-3xl border border-emerald-300/35 bg-emerald-300/10 p-5">
-                    <p className="text-sm font-black uppercase tracking-wider text-emerald-200">
+                    <p className="party-place text-sm font-black uppercase tracking-wider text-emerald-200">
                       3rd Place
                     </p>
-                    <p className="mt-2 truncate text-2xl font-black text-white">
+                    <p className="party-player-name mt-2 truncate text-2xl font-black text-white">
                       {leaderboard[2].name}
                     </p>
-                    <p className="mt-1 text-3xl font-black text-emerald-200">
+                    <p className="party-player-score mt-1 text-3xl font-black text-emerald-200">
                       {leaderboard[2].score}
                     </p>
                     <p className="mt-1 text-xs font-bold text-slate-300">
@@ -973,19 +973,19 @@ export function PartyStageView({
 
             {/* Full Standings (4th onwards) */}
             {leaderboard.length > 3 && (
-              <div className="mx-auto max-w-2xl space-y-2 text-left">
+              <div className="party-standings mx-auto max-w-2xl space-y-2 text-left">
                 <p className="text-xs font-black uppercase tracking-wider text-slate-400">
                   Full standings
                 </p>
-                <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
+                <div className="party-standings-list max-h-60 space-y-2 overflow-y-auto pr-1">
                   {leaderboard.slice(3).map((entry) => (
                     <div
                       key={entry.playerId}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-950/60 px-4 py-2.5"
+                      className="party-standings-row flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-950/60 px-4 py-2.5"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <span className="w-8 text-sm font-black text-slate-400">#{entry.rank}</span>
-                        <span className="truncate font-black text-white">{entry.name}</span>
+                        <span className="party-standings-name truncate font-black text-white">{entry.name}</span>
                       </div>
                       <span className="shrink-0 font-black text-cyan-200">
                         {entry.score} pts ({entry.correctCount}/{totalQ})

@@ -1842,8 +1842,8 @@ export function QuizStage({
         <header className="rounded-2xl bg-slate-900/80 p-3 lg:p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:justify-between">
             <div>
-              <p className="font-black text-cyan-300">{question.category}</p>
-              <p className="mt-1 text-xl font-black leading-tight text-white lg:text-2xl">
+              <p className="quiz-stage-round font-black text-cyan-300">{question.category}</p>
+              <p className="quiz-stage-progress mt-1 text-xl font-black leading-tight text-white lg:text-2xl">
                 Question {questionIndex + 1} of {questions.length}
               </p>
             </div>
@@ -1994,10 +1994,10 @@ export function QuizStage({
                 Check answer or press Enter
               </Button>
             ) : phase === "correct" ? (
-              <Message>Correct!</Message>
+              <Message className="quiz-stage-feedback">Correct!</Message>
             ) : phase === "incorrect" ? (
               <>
-                <Message>
+                <Message className="quiz-stage-feedback">
                   Not this time. The answer is{" "}
                   {question.correctChoiceIndex !== null
                     ? question.choices[question.correctChoiceIndex]
@@ -2284,7 +2284,7 @@ function Results({
   }, [onHome]);
 
   return (
-    <main className="quiz-results relative min-h-screen overflow-y-auto bg-[#050b16] p-3 text-white lg:overflow-hidden lg:p-6">
+    <main className="quiz-results relative min-h-screen overflow-y-auto bg-[#050b16] p-3 text-white lg:p-6">
       <div className="pointer-events-none absolute inset-0">
         {Array.from({ length: 28 }, (_, i) => (
           <motion.span
@@ -2315,7 +2315,7 @@ function Results({
         <motion.div
           initial={{ opacity: 0, scale: 0.72 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-5xl rounded-3xl border border-amber-300/35 bg-slate-900/90 p-4 text-center shadow-[0_0_90px_rgba(251,191,36,.22)] lg:rounded-[2.5rem] lg:p-8"
+          className="quiz-results-card w-full max-w-5xl rounded-3xl border border-amber-300/35 bg-slate-900/90 p-4 text-center shadow-[0_0_90px_rgba(251,191,36,.22)] lg:rounded-[2.5rem] lg:p-8"
         >
           <Sparkles className="mx-auto h-12 w-12 text-amber-300 lg:h-20 lg:w-20" />
           <motion.h1
@@ -2338,13 +2338,13 @@ function Results({
                 }`}
               >
                 <p
-                  className={`truncate text-sm font-black lg:text-3xl ${
+                  className={`quiz-results-name truncate text-sm font-black lg:text-3xl ${
                     t.id === "red" ? "text-rose-200" : "text-cyan-200"
                   }`}
                 >
                   {t.name}
                 </p>
-                <p className="mt-2 text-4xl font-black lg:text-8xl">{t.score}</p>
+                <p className="quiz-results-score mt-2 text-4xl font-black lg:text-8xl">{t.score}</p>
               </div>
             ))}
           </div>
@@ -2377,7 +2377,7 @@ function TileBoard({
   const chosen = tiles.find((t) => t.id === selected);
   return (
     <div className="mystery-overlay absolute inset-0 z-40 flex flex-col rounded-3xl bg-[#03070d] p-3 lg:p-7">
-      <h2 className="text-center text-2xl font-black lg:text-4xl">
+      <h2 className="mystery-title text-center text-2xl font-black lg:text-4xl">
         {phase === "idle"
           ? "Choose a mystery tile"
           : phase === "letter"
@@ -2401,7 +2401,7 @@ function TileBoard({
             disabled={t.used || Boolean(selected)}
             onClick={() => choose(t)}
             animate={t.id === selected ? { scale: 1.1 } : { scale: 1 }}
-            className={`h-full min-h-0 cursor-pointer rounded-xl border border-white/15 text-2xl font-black disabled:cursor-not-allowed lg:text-4xl ${
+            className={`mystery-tile h-full min-h-0 cursor-pointer rounded-xl border border-white/15 text-2xl font-black disabled:cursor-not-allowed lg:text-4xl ${
               t.id === selected ? "bg-amber-300 text-slate-950" : t.used ? "opacity-20" : ""
             }`}
           >
