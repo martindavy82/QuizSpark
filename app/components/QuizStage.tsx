@@ -1944,7 +1944,7 @@ export function QuizStage({
               />
             </div>
           </div>
-          <section className="quiz-stage-question relative col-span-2 min-h-0 rounded-3xl bg-slate-900/80 p-4 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:p-5 [@media(max-height:850px)]:p-4 [&:has(.mystery-overlay)>:not(.mystery-overlay)]:invisible">
+          <section className={`quiz-stage-question relative col-span-2 min-h-0 rounded-3xl bg-slate-900/80 p-4 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:p-5 [@media(max-height:850px)]:p-4 [&:has(.mystery-overlay)>:not(.mystery-overlay)]:invisible ${phase === "answering" ? "quiz-stage-answering" : ""}`}>
             <p
               className={`text-center text-xl font-black lg:text-4xl ${
                 activeTeam === "red" ? "text-rose-300" : "text-cyan-300"
@@ -1960,7 +1960,7 @@ export function QuizStage({
                 Choose an answer: click it or press A-D.
               </p>
             )}
-            <div className="grid grid-cols-2 gap-2 lg:gap-4">
+            <div className="quiz-stage-choices grid grid-cols-2 gap-2 lg:gap-4">
               {question.choices.map((choice, i) => {
                 const wrong = wrongChoices.includes(i);
                 const flash = wrongFlash === i;
@@ -2014,7 +2014,7 @@ export function QuizStage({
               </>
             ) : phase === "scoring" ? (
               <>
-                <p className="mt-5 rounded-xl border border-white/15 p-4 text-center text-xl font-black text-emerald-100 lg:text-3xl 2xl:text-4xl">
+                <p className="quiz-stage-feedback mt-5 rounded-xl border border-white/15 p-4 text-center text-xl font-black text-emerald-100 lg:text-3xl 2xl:text-4xl">
                   Correct! {question.explanation}
                 </p>
                 {!finalQuestion && (
