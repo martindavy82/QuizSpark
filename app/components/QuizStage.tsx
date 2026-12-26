@@ -718,6 +718,7 @@ export function QuizStage({
     }
 
     setPartyJoinCode(null);
+    if (typeof window !== "undefined") window.scrollTo(0, 0);
     setScreen("play");
 
     if (isSignedIn) {

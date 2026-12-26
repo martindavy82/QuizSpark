@@ -9,9 +9,10 @@ on:
       - "src-tauri/**"
       - "package.json"
       - ".github/workflows/build-windows.yml"
-      # Website-only changes are loaded remotely and do not change desktop installers.
+      # Hosted web UI changes do not change the Tauri installer binaries.
       - "!app/components/quizspark-ui.tsx"
       - "!app/routes/download.tsx"
+      - "!app/components/QuizStage.tsx"
       # Use workflow_dispatch when intentionally testing a workflow-only change.
       - "!.github/workflows/build-windows.yml"
   workflow_dispatch:
