@@ -86,6 +86,7 @@ export function PartyStageView({
   const [wsStatus, setWsStatus] = useState<"connecting" | "open" | "reconnecting">("connecting");
   const [controllerCount, setControllerCount] = useState(0);
   const [joinQrDataUrl, setJoinQrDataUrl] = useState<string | null>(null);
+  const [joinQrError, setJoinQrError] = useState(false);
   const [remoteQrDataUrl, setRemoteQrDataUrl] = useState<string | null>(null);
   const [joinModalOpen, setJoinModalOpen] = useState(false);
   const [remoteModalOpen, setRemoteModalOpen] = useState(false);
@@ -112,16 +113,22 @@ export function PartyStageView({
   useEffect(() => {
     if (typeof window === "undefined") return;
     let cancelled = false;
-    QRCode.toDataURL(joinUrl, {
-      width: 280,
-      margin: 2,
+    setJoinQrDataUrl(null);
+    setJoinQrError(false);
+    QRCode.toString(joinUrl, {
+      type: "svg",
+      margin: 4,
       color: { dark: "#07111f", light: "#ffffff" },
     })
-      .then((url) => {
-        if (!cancelled) setJoinQrDataUrl(url);
+      .then((svg) => {
+        if (!cancelled) setJoinQrDataUrl(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
       })
-      .catch(() => {
-        if (!cancelled) setJoinQrDataUrl(null);
+      .catch((error: unknown) => {
+        console.error("Could not generate the join QR code:", error);
+        if (!cancelled) {
+          setJoinQrDataUrl(null);
+          setJoinQrError(true);
+        }
       });
     return () => {
       cancelled = true;
@@ -376,7 +383,7 @@ export function PartyStageView({
     <main className="flex min-h-screen flex-col bg-[#07111f] text-white">
       {/* Top Presenter Bar */}
       <header className="border-b border-white/10 bg-[#07111f]/95 px-4 py-3 backdrop-blur sm:px-6">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 xl:max-w-[160rem]">
           <div className="flex flex-wrap items-center gap-2.5">
             <Button
               type="button"
@@ -405,11 +412,11 @@ export function PartyStageView({
             </TooltipButton>
           </div>
 
-          <p className="hidden truncate text-sm font-black uppercase tracking-wider text-slate-300 lg:block">
+          <p className="hidden min-w-0 flex-1 truncate px-3 text-center text-sm font-black uppercase tracking-wider text-slate-300 lg:block">
             {quiz.title} · Audience Party
           </p>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <TooltipButton
               type="button"
               onClick={() => sendCommand({ action: "toggleLock" })}
@@ -470,35 +477,35 @@ export function PartyStageView({
       </header>
 
       {/* Main Stage Area */}
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 py-6 sm:px-6 lg:px-8">
+      <div className="party-stage-content mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 py-6 sm:px-6 lg:px-8 xl:max-w-[160rem]">
         {/* ── PHASE 1: LOBBY ── */}
         {phase === "lobby" && (
-          <div className="grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
             {/* Left: Big QR + Room Code card */}
-            <section className="flex flex-col items-center rounded-3xl border-2 border-cyan-300/40 bg-slate-900/90 p-6 text-center shadow-2xl">
+            <section className="party-lobby-join flex flex-col items-center rounded-3xl border-2 border-cyan-300/40 bg-slate-900/90 p-6 text-center shadow-2xl">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/35 bg-cyan-300/10 px-3.5 py-1 text-xs font-black uppercase tracking-widest text-cyan-200">
                 <Sparkles className="h-3.5 w-3.5 text-amber-300" />
                 Join on your phone
               </span>
 
-              <div className="mt-5 rounded-2xl bg-white p-3.5 shadow-xl">
+              <div className="party-lobby-qr mt-5 max-w-full rounded-2xl bg-white p-3.5 shadow-xl">
                 {joinQrDataUrl ? (
                   <img
                     src={joinQrDataUrl}
                     alt={`QR code to join room ${joinCode}`}
-                    className="h-56 w-56 sm:h-64 sm:w-64"
+                    className="aspect-square w-56 max-w-full sm:w-64 lg:w-[min(48vh,60rem)]"
                   />
                 ) : (
-                  <div className="flex h-56 w-56 items-center justify-center text-sm font-bold text-slate-500">
-                    Generating QR…
+                  <div className="flex aspect-square w-56 max-w-full items-center justify-center text-sm font-bold text-slate-500 sm:w-64 lg:w-[min(48vh,60rem)]" role="status">
+                    {joinQrError ? "QR code unavailable. Use the room code below." : "Generating QR…"}
                   </div>
                 )}
               </div>
 
-              <p className="mt-5 text-xs font-black uppercase tracking-widest text-slate-400">
+              <p className="party-lobby-instructions mt-5 text-xs font-black uppercase tracking-widest text-slate-400 lg:text-lg">
                 Or go to <span className="text-cyan-300">{origin.replace(/^https?:\/\//, "")}/join</span>
               </p>
-              <p className="mt-2 font-mono text-6xl font-black tracking-[0.22em] text-amber-300">
+              <p className="party-lobby-code mt-2 font-mono text-6xl font-black tracking-[0.22em] text-amber-300 lg:text-7xl">
                 {joinCode}
               </p>
 
@@ -506,7 +513,7 @@ export function PartyStageView({
                 type="button"
                 variant="outline"
                 onClick={() => copyText(joinUrl, "join")}
-                className="mt-4 h-10 border-white/15 bg-slate-950/60 text-xs font-black text-slate-200 hover:border-cyan-300/50"
+                className="party-lobby-copy mt-4 h-10 border-white/15 bg-slate-950/60 text-xs font-black text-slate-200 hover:border-cyan-300/50"
               >
                 {copiedJoinUrl ? (
                   <>
@@ -519,7 +526,7 @@ export function PartyStageView({
                 )}
               </Button>
 
-              <div className="mt-5 w-full space-y-1.5 rounded-2xl border border-white/10 bg-slate-950/60 p-3.5 text-left text-xs text-slate-300">
+              <div className="party-lobby-settings mt-5 w-full space-y-1.5 rounded-2xl border border-white/10 bg-slate-950/60 p-3.5 text-left text-xs text-slate-300">
                 <p className="flex items-center justify-between">
                   <span className="text-slate-400">Scoring:</span>
                   <span className="font-black text-white">
@@ -548,14 +555,14 @@ export function PartyStageView({
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <p className="text-xs font-black uppercase tracking-widest text-cyan-300">
+                    <p className="text-xs font-black uppercase tracking-widest text-cyan-300 2xl:text-lg">
                       Audience Lobby · {totalQ} questions
                     </p>
-                    <h1 className="mt-1 text-3xl font-black text-white sm:text-4xl">
+                    <h1 className="mt-1 text-3xl font-black text-white sm:text-4xl 2xl:text-6xl">
                       {quiz.title}
                     </h1>
                   </div>
-                  <div className="inline-flex items-center gap-2 rounded-2xl border border-emerald-300/35 bg-emerald-300/10 px-4 py-2 text-xl font-black text-emerald-200">
+                  <div className="inline-flex items-center gap-2 rounded-2xl border border-emerald-300/35 bg-emerald-300/10 px-4 py-2 text-xl font-black text-emerald-200 2xl:text-3xl">
                     <Users className="h-5 w-5" />
                     {players.length} {players.length === 1 ? "player" : "players"}
                   </div>
@@ -564,7 +571,7 @@ export function PartyStageView({
                 {players.length === 0 ? (
                   <div className="mt-8 rounded-2xl border border-dashed border-white/15 bg-slate-950/40 p-10 text-center">
                     <Users className="mx-auto h-10 w-10 text-slate-500" />
-                    <p className="mt-3 text-xl font-black text-slate-200">
+                    <p className="mt-3 text-xl font-black text-slate-200 2xl:text-3xl">
                       Waiting for players to scan in…
                     </p>
                     <p className="mt-1 text-sm text-slate-400">
@@ -578,7 +585,7 @@ export function PartyStageView({
                         key={p.id}
                         initial={{ opacity: 0, scale: 0.85 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        className={`group inline-flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-base font-black ${
+                        className={`group inline-flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-base font-black 2xl:text-2xl ${
                           p.connected
                             ? "border-cyan-300/35 bg-slate-950/75 text-white"
                             : "border-white/10 bg-slate-950/40 text-slate-400"
@@ -628,22 +635,22 @@ export function PartyStageView({
 
         {/* ── PHASE 2 & 3: VOTING OPEN & REVEALED ── */}
         {(phase === "voting" || phase === "revealed") && q && (
-          <div className="space-y-6">
+          <div className="party-question-layout flex flex-col gap-6">
             {/* Progress + Status Row */}
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="rounded-xl border border-cyan-300/35 bg-cyan-300/15 px-3.5 py-1 text-sm font-black uppercase tracking-wider text-cyan-200">
+                  <span className="rounded-xl border border-cyan-300/35 bg-cyan-300/15 px-3.5 py-1 text-sm font-black uppercase tracking-wider text-cyan-200 2xl:text-xl">
                     {q.category || "General"}
                   </span>
-                  <span className="text-base font-black text-slate-300">
+                  <span className="text-base font-black text-slate-300 2xl:text-xl">
                     Question {qIndex + 1} of {totalQ}
                   </span>
                 </div>
 
                 {phase === "voting" ? (
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="inline-flex items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-300/15 px-4 py-1.5 text-base font-black text-amber-200">
+                    <span className="inline-flex items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-300/15 px-4 py-1.5 text-base font-black text-amber-200 2xl:text-2xl">
                       <Users className="h-4 w-4" />
                       {partyState?.answeredCount ?? 0} / {activePlayerBase} answered
                     </span>
@@ -651,7 +658,7 @@ export function PartyStageView({
                       <PartyTimerReadout remainingSeconds={remainingSeconds} size="large" />
                     ) : (
                       <span className="inline-flex items-baseline gap-2 rounded-xl border border-white/15 bg-slate-900/80 px-4 py-2 text-slate-200">
-                        <span className="font-mono text-4xl font-black tabular-nums">
+                        <span className="font-mono text-4xl font-black tabular-nums 2xl:text-5xl">
                           {elapsedSeconds}
                         </span>
                         <span className="text-xs font-black uppercase tracking-wide">
@@ -671,13 +678,13 @@ export function PartyStageView({
             </div>
 
             {/* Question Card */}
-            <section className="rounded-3xl border border-white/15 bg-slate-900/90 p-6 sm:p-8 lg:p-10">
-              <h1 className="text-3xl font-black leading-tight text-white sm:text-4xl lg:text-5xl 2xl:text-6xl">
+            <section className="party-question-card rounded-3xl border border-white/15 bg-slate-900/90 p-6 sm:p-8 lg:p-10">
+              <h1 className="text-3xl font-black leading-tight text-white [overflow-wrap:anywhere] sm:text-4xl lg:text-[clamp(3rem,3.8vw,6rem)]">
                 {q.text}
               </h1>
 
               {/* 4 Choices (matching QuizSpark's large presenter typography) */}
-              <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="party-choices mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
                 {q.choices.map((choice, idx) => {
                   const isCorrect = phase === "revealed" && q.correctChoiceIndex === idx;
                   const count = voteCounts[idx] ?? 0;
@@ -686,7 +693,7 @@ export function PartyStageView({
                   return (
                     <div
                       key={idx}
-                      className={`relative overflow-hidden rounded-2xl border-2 p-5 transition sm:p-6 ${
+                      className={`relative min-w-0 overflow-hidden rounded-2xl border-2 p-5 transition sm:p-6 ${
                         isCorrect
                           ? "border-emerald-300 bg-emerald-300/20 shadow-[0_0_30px_rgba(110,231,183,0.25)]"
                           : phase === "revealed"
@@ -715,7 +722,7 @@ export function PartyStageView({
                           >
                             {String.fromCharCode(65 + idx)}
                           </span>
-                          <span className="text-2xl font-black leading-snug text-white sm:text-3xl lg:text-4xl">
+                          <span className="min-w-0 text-2xl font-black leading-snug text-white [overflow-wrap:anywhere] sm:text-3xl lg:text-[clamp(2rem,2.4vw,4rem)]">
                             {choice}
                           </span>
                         </div>
@@ -1017,8 +1024,8 @@ export function PartyStageView({
       </div>
 
       {phase !== "lobby" && (
-        <footer className="mt-auto border-t border-white/10 bg-slate-900/80 px-4 py-3 sm:px-6">
-          <div className="mx-auto max-w-7xl">
+        <footer className="party-stage-footer mt-auto border-t border-white/10 bg-slate-900/80 px-4 py-3 sm:px-6">
+          <div className="mx-auto max-w-7xl xl:max-w-[160rem]">
             <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-white/10 bg-slate-950/45 px-3 py-2 sm:w-fit sm:px-4">
               <span className="mr-1 whitespace-nowrap text-xs font-black uppercase tracking-wider text-cyan-200 sm:text-sm">
                 Presenter controls
@@ -1069,7 +1076,7 @@ export function PartyStageView({
           onClick={() => setJoinModalOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-3xl border border-cyan-300/40 bg-[#0b182c] p-6 text-center shadow-2xl"
+            className="max-h-full w-full max-w-md overflow-y-auto rounded-3xl border border-cyan-300/40 bg-[#0b182c] p-6 text-center shadow-2xl lg:max-w-3xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -1079,20 +1086,25 @@ export function PartyStageView({
               <button
                 type="button"
                 onClick={() => setJoinModalOpen(false)}
+                aria-label="Close join QR code"
                 className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/10 text-slate-300 hover:bg-white/10"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="mx-auto mt-4 inline-block rounded-2xl bg-white p-3">
-              {joinQrDataUrl && (
-                <img src={joinQrDataUrl} alt={`Join code ${joinCode}`} className="h-56 w-56" />
+            <div className="mx-auto mt-4 inline-block max-w-full rounded-2xl bg-white p-3">
+              {joinQrDataUrl ? (
+                <img src={joinQrDataUrl} alt={`Join code ${joinCode}`} className="aspect-square w-56 max-w-full lg:w-[min(55vh,40rem)]" />
+              ) : (
+                <div className="flex aspect-square w-56 max-w-full items-center justify-center text-sm font-bold text-slate-500 lg:w-[min(55vh,40rem)]" role="status">
+                  {joinQrError ? "QR code unavailable. Use the room code below." : "Generating QR…"}
+                </div>
               )}
             </div>
-            <p className="mt-4 font-mono text-5xl font-black tracking-[0.22em] text-amber-300">
+            <p className="mt-4 font-mono text-5xl font-black tracking-[0.22em] text-amber-300 lg:text-7xl">
               {joinCode}
             </p>
-            <p className="mt-2 break-all text-xs text-slate-300">{joinUrl}</p>
+            <p className="mt-2 break-all text-xs text-slate-300 lg:text-lg">{joinUrl}</p>
             <div className="mt-5 flex justify-center gap-2">
               <Button
                 type="button"
