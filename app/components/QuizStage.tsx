@@ -1837,8 +1837,8 @@ export function QuizStage({
 
   /* ── Screen 3: Live Projector Stage ── */
   return (
-    <main className="quiz-stage min-h-screen bg-[#07111f] p-3 text-white lg:h-screen lg:min-h-0 lg:overflow-hidden lg:p-5">
-      <div className="quiz-stage-grid grid gap-3 lg:h-full lg:min-h-0 lg:grid-rows-[96px_minmax(0,1fr)_104px] lg:gap-4">
+    <main className="quiz-stage min-h-screen bg-[#07111f] p-3 text-white lg:h-screen lg:min-h-0 lg:overflow-y-auto lg:p-5">
+      <div className="quiz-stage-grid grid gap-3 lg:min-h-full lg:grid-rows-[auto_minmax(max-content,1fr)_auto] lg:gap-4">
         <header className="rounded-2xl bg-slate-900/80 p-3 lg:p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:justify-between">
             <div>
@@ -1923,7 +1923,7 @@ export function QuizStage({
           <Progress value={((questionIndex + 1) / questions.length) * 100} />
         </header>
 
-        <div className="quiz-stage-board grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-[minmax(0,18fr)_minmax(0,64fr)_minmax(0,18fr)] lg:gap-5">
+        <div className="quiz-stage-board grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-[minmax(0,15fr)_minmax(0,70fr)_minmax(0,15fr)] lg:gap-5">
           <div className="quiz-stage-scores col-span-2 grid grid-cols-2 gap-3 lg:contents">
             <div className="lg:col-start-1 lg:row-start-1">
               <Score
@@ -1944,15 +1944,15 @@ export function QuizStage({
               />
             </div>
           </div>
-          <section className="quiz-stage-question relative col-span-2 min-h-0 rounded-3xl bg-slate-900/80 p-4 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:p-7 [@media(max-height:850px)]:p-4 [&:has(.mystery-overlay)>:not(.mystery-overlay)]:invisible">
+          <section className="quiz-stage-question relative col-span-2 min-h-0 rounded-3xl bg-slate-900/80 p-4 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:p-5 [@media(max-height:850px)]:p-4 [&:has(.mystery-overlay)>:not(.mystery-overlay)]:invisible">
             <p
-              className={`text-center text-xl font-black lg:text-3xl ${
+              className={`text-center text-xl font-black lg:text-4xl ${
                 activeTeam === "red" ? "text-rose-300" : "text-cyan-300"
               }`}
             >
               {teams[activeTeam].name} answering
             </p>
-            <h1 className="mb-4 mt-4 text-center text-2xl font-black leading-tight lg:mt-8 lg:text-5xl 2xl:text-6xl">
+            <h1 className="mb-4 mt-4 text-center text-2xl font-black leading-tight [overflow-wrap:anywhere] lg:mt-4 lg:text-[clamp(2.5rem,3.2vw,4rem)]">
               {question.text}
             </h1>
             {phase === "answering" && (
@@ -1971,7 +1971,7 @@ export function QuizStage({
                     type="button"
                     disabled={phase !== "answering" || wrong || wrongFlash !== null}
                     onClick={() => selectAnswer(i)}
-                    className={`flex min-h-16 min-w-0 cursor-pointer items-center justify-center gap-2 break-words rounded-xl border p-2 text-base font-black transition disabled:cursor-not-allowed lg:min-h-28 lg:p-5 lg:text-3xl 2xl:text-4xl [@media(max-height:700px)]:min-h-16 [@media(max-height:850px)]:min-h-20 [@media(max-height:850px)]:p-3 ${
+                    className={`flex min-h-16 min-w-0 cursor-pointer items-center justify-center gap-2 break-words rounded-xl border p-2 text-base font-black transition [overflow-wrap:anywhere] disabled:cursor-not-allowed lg:min-h-24 lg:p-4 lg:text-[clamp(1.65rem,2.2vw,2.25rem)] [@media(max-height:700px)]:min-h-16 [@media(max-height:850px)]:min-h-20 [@media(max-height:850px)]:p-3 ${
                       selectedAnswer === i ? "border-cyan-300" : "border-white/10"
                     } ${flash ? "bg-rose-400/25" : ""} ${
                       phase === "correct" && correct ? "bg-emerald-300/25" : ""
@@ -2452,7 +2452,7 @@ function Score({
           : ""
       }`}
     >
-      <h2 className="truncate text-base font-black lg:text-3xl 2xl:text-4xl">{team.name}</h2>
+      <h2 className="truncate text-base font-black lg:whitespace-normal lg:break-words lg:text-4xl lg:[overflow-wrap:anywhere]">{team.name}</h2>
       <motion.div
         animate={{ height: `${fill}%` }}
         transition={{ duration: 3 }}

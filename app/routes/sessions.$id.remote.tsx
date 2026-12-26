@@ -257,12 +257,15 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
               Library
             </Link>
 
-            <p className="hidden truncate text-sm font-black uppercase tracking-wider text-emerald-300 sm:block">
-              {loaderData.quiz.title} · Party {loaderData.joinCode ?? ""}
+            <p className="min-w-0 text-center text-xs font-black uppercase tracking-wide text-emerald-300 md:text-sm">
+              Party remote
+              <span className="hidden truncate text-xs normal-case tracking-normal text-slate-300 md:block">
+                {loaderData.quiz.title} · Party {loaderData.joinCode ?? ""}
+              </span>
             </p>
 
             <span
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-black ${
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs font-black md:px-3.5 ${
                 wsStatus === "open" && ps
                   ? "border-emerald-300/45 bg-emerald-300/15 text-emerald-200"
                   : wsStatus === "open"
@@ -706,12 +709,15 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
             Library
           </Link>
 
-          <p className="hidden truncate text-sm font-black uppercase tracking-wider text-cyan-300 sm:block">
-            {roomState.quizTitle}
+          <p className="min-w-0 text-center text-xs font-black uppercase tracking-wide text-cyan-300 md:text-sm">
+            Remote control
+            <span className="hidden truncate text-xs normal-case tracking-normal text-slate-300 md:block">
+              {roomState.quizTitle}
+            </span>
           </p>
 
           <span
-            className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-black ${
+            className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-2 text-xs font-black md:px-3.5 ${
               stageConnected
                 ? "border-emerald-300/45 bg-emerald-300/15 text-emerald-200"
                 : wsStatus === "open"
@@ -737,9 +743,9 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
       </header>
 
       {/* Responsive Phone (1-col) & iPad/Tablet (2-col) workspace */}
-      <div className="mx-auto grid w-full max-w-5xl flex-1 gap-4 px-4 py-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:grid-cols-[minmax(0,1fr)_310px] md:items-start md:gap-6 md:px-6 md:py-6 md:pb-8 lg:grid-cols-[minmax(0,1.25fr)_340px]">
+      <div className="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 gap-3 px-3 py-3 pb-[calc(6rem+env(safe-area-inset-bottom))] md:grid-cols-[minmax(0,1fr)_310px] md:items-start md:gap-6 md:px-6 md:py-6 md:pb-8 lg:grid-cols-[minmax(0,1.25fr)_340px]">
         {/* Primary interactive column (left on iPad, main on phone) */}
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-3 md:gap-4">
           {!stageConnected && wsStatus === "open" && (
             <div className="rounded-2xl border border-amber-300/35 bg-amber-300/10 p-4 text-sm text-amber-100">
               <p className="font-black">Waiting for presentation screen</p>
@@ -772,7 +778,7 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
           )}
 
           {/* Compact Scoreboard shown above question on phones (< md), moved to right column on iPad (md+) */}
-          <section className="grid grid-cols-2 gap-3 md:hidden">
+          <section className="grid grid-cols-2 gap-2 md:hidden">
             {([snap.teams.blue, snap.teams.red] as const).map((t) => (
               <RemoteScoreCard
                 key={t.id}
@@ -800,7 +806,7 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
             </section>
           ) : (
             /* Active Question & Live Controls */
-            <section className="space-y-5 rounded-3xl border border-white/10 bg-slate-900/85 p-5 md:p-6">
+            <section className="min-w-0 space-y-3 rounded-3xl border border-white/10 bg-slate-900/85 p-3 md:space-y-5 md:p-6">
               {q && (
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -817,11 +823,11 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
                       {snap.teams[snap.activeTeam].name} answering
                     </span>
                   </div>
-                  <h1 className="mt-2 text-xl font-black leading-snug text-white md:text-2xl">
+                  <h1 className="mt-2 text-lg font-black leading-snug text-white [overflow-wrap:anywhere] md:text-2xl">
                     {q.text}
                   </h1>
                   {showHostSpoiler && q.explanation && (
-                    <p className="mt-3 rounded-xl border border-emerald-300/20 bg-emerald-300/5 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-100 md:text-sm">
+                    <p className="mt-2 rounded-xl border border-emerald-300/20 bg-emerald-300/5 px-3 py-2 text-xs leading-relaxed text-emerald-100 [overflow-wrap:anywhere] md:mt-3 md:px-3.5 md:py-2.5 md:text-sm">
                       <span className="font-black uppercase tracking-wider text-emerald-300">
                         Note:{" "}
                       </span>
@@ -833,8 +839,8 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
 
               {/* Phase: Answering */}
               {snap.phase === "answering" && q && (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-3 md:space-y-4">
+                  <div className="grid grid-cols-2 gap-2 md:gap-3">
                     {q.choices.map((choice, i) => {
                       const eliminated = snap.wrongChoices.includes(i);
                       const selected = snap.selectedAnswer === i;
@@ -845,7 +851,7 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
                           type="button"
                           disabled={!stageConnected || roomState.paused || eliminated}
                           onClick={() => sendCommand({ action: "selectAnswer", index: i })}
-                          className={`flex min-h-16 cursor-pointer touch-manipulation items-center justify-between gap-2 rounded-2xl border p-4 text-left text-base font-black transition disabled:cursor-not-allowed disabled:opacity-35 md:min-h-20 md:text-lg ${
+                          className={`flex min-h-12 min-w-0 cursor-pointer touch-manipulation items-center justify-between gap-1 rounded-xl border p-2 text-left text-sm font-black transition [overflow-wrap:anywhere] disabled:cursor-not-allowed disabled:opacity-35 md:min-h-20 md:gap-2 md:rounded-2xl md:p-4 md:text-lg ${
                             selected
                               ? "border-cyan-300 bg-cyan-300/20 text-white ring-2 ring-cyan-300/30"
                               : isCorrect
@@ -853,15 +859,15 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
                                 : "border-white/15 bg-slate-950/55 text-slate-100 hover:border-cyan-300/40"
                           }`}
                         >
-                          <span className="leading-snug">
+                          <span className="min-w-0 leading-snug">
                             <span className="mr-2 text-cyan-300">
                               {String.fromCharCode(65 + i)} ·
                             </span>
                             {choice}
                           </span>
                           {isCorrect && (
-                            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-300/20 px-2 py-0.5 text-[11px] font-black text-emerald-200">
-                              <Check className="h-3 w-3" /> Answer
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-300/20 p-1 text-[11px] font-black text-emerald-200 md:px-2 md:py-0.5">
+                              <Check className="h-3 w-3" /> <span className="sr-only md:not-sr-only">Answer</span>
                             </span>
                           )}
                         </button>
@@ -873,7 +879,7 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
                     type="button"
                     disabled={!stageConnected || roomState.paused || snap.selectedAnswer === null}
                     onClick={() => sendCommand({ action: "checkAnswer" })}
-                    className={`h-14 w-full touch-manipulation bg-cyan-300 text-lg font-black text-slate-950 md:h-16 md:text-xl ${H}`}
+                    className={`h-12 w-full touch-manipulation bg-cyan-300 text-base font-black text-slate-950 md:h-16 md:text-xl ${H}`}
                   >
                     Check answer
                   </Button>
@@ -962,7 +968,7 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
         </div>
 
         {/* Right sidebar column (iPad/tablet: Scoreboard + Progress + Presenter Controls) */}
-        <aside className="flex flex-col gap-4 md:sticky md:top-20">
+        <aside className="flex min-w-0 flex-col gap-4 md:sticky md:top-20">
           {/* Progress & Host Key */}
           <section className="rounded-2xl border border-white/10 bg-slate-900/85 p-4">
             <div className="flex items-center justify-between gap-2">
@@ -1091,7 +1097,7 @@ function RemoteScoreCard({
   const isRed = team.id === "red";
   return (
     <div
-      className={`rounded-2xl border p-4 text-center transition ${
+      className={`min-w-0 rounded-2xl border p-2 text-center transition md:p-4 ${
         isRed
           ? active
             ? "border-rose-300 bg-rose-400/15 shadow-[inset_0_0_0_2px_rgb(253_164_175)]"
@@ -1104,7 +1110,7 @@ function RemoteScoreCard({
       <p className={`truncate text-sm font-black ${isRed ? "text-rose-200" : "text-cyan-200"}`}>
         {team.name}
       </p>
-      <p className="mt-1 text-4xl font-black">{team.score}</p>
+      <p className="mt-1 text-2xl font-black md:text-4xl">{team.score}</p>
       {active && (
         <p className="mt-1 text-[11px] font-black uppercase tracking-wider text-amber-200">
           Answering
