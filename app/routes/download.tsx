@@ -1,10 +1,9 @@
 import { env } from "cloudflare:workers";
-import { ArrowRight, Download, WifiOff } from "lucide-react";
+import { ArrowRight, WifiOff } from "lucide-react";
 import { Link } from "react-router";
 
 import type { Route } from "./+types/download";
 import type { AuthEnv } from "../lib/auth.server";
-import { desktopReleasesUrl } from "../lib/desktop-downloads";
 import { getAppUser } from "../lib/guards.server";
 import { Card, Header, H, Shell, TopBar } from "../components/quizspark-ui";
 import { useQuizSettings } from "../components/SettingsModal";
@@ -66,21 +65,6 @@ export default function DownloadPage({ loaderData }: Route.ComponentProps) {
         </Card>
       </div>
 
-      <section className="mt-8 border-t border-white/10 pt-6">
-        <h2 className="text-lg font-black text-slate-200">Optional desktop installers</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-400">
-          Desktop installers are not needed to use QuizSpark. They are listed separately on GitHub and
-          may show operating-system security warnings. The Windows installer is under review after a
-          Microsoft Defender alert; please don’t use older Windows copies. The Mac installer is not
-          signed with an Apple Developer certificate.
-        </p>
-        <a
-          href={desktopReleasesUrl}
-          className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-cyan-300 underline hover:text-yellow-300"
-        >
-          View optional installers on GitHub <Download className="h-4 w-4" />
-        </a>
-      </section>
     </Shell>
   );
 }
