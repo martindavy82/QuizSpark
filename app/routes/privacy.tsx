@@ -79,9 +79,9 @@ export default function Privacy({ loaderData }: Route.ComponentProps) {
               you signed in. We do not use advertising trackers or third-party analytics cookies.
             </li>
             <li>
-              <strong>Desktop downloads:</strong> When you visit the download page, your browser
-              contacts GitHub to find the latest installers. GitHub receives your IP address as
-              part of that request.
+              <strong>Microsoft Store badge:</strong> When you visit the Offline guide, your browser
+              loads the badge image from Microsoft, which receives your IP address as part of that
+              request. Selecting the badge opens the Microsoft Store.
             </li>
           </ul>
         </section>
