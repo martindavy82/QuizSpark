@@ -53,8 +53,15 @@ export default function DownloadPage({ loaderData }: Route.ComponentProps) {
             Previously cached Classic quiz pages may still open while you’re offline. Audience Party,
             AI quiz creation, and cloud saving or syncing need an internet connection.
           </p>
-          <div className="rounded-xl border border-amber-300/30 bg-amber-300/10 p-4 text-sm leading-relaxed text-amber-100">
-            A Windows app is awaiting Microsoft Store review. If approved, we’ll add its Store link here.
+          <div className="rounded-xl border border-cyan-300/30 bg-cyan-300/10 p-4 text-sm leading-relaxed text-slate-200">
+            QuizSpark is also available as a Windows app from the Microsoft Store.{" "}
+            <a
+              href="https://apps.microsoft.com/detail/9nc08x8nvw86"
+              className="font-bold text-cyan-300 underline hover:text-yellow-300"
+            >
+              View QuizSpark in the Microsoft Store
+            </a>
+            .
           </div>
         </Card>
       </div>

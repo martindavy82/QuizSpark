@@ -6,9 +6,9 @@ QuizSpark is a team-based quiz creation, sharing, and presentation web applicati
 
 **Offline guide:** https://quizspark.party/download
 
-The browser app is the full QuizSpark product; a desktop download is not required. Some previously cached Classic quiz pages may work offline in the same browser, but offline access is not guaranteed. AI quiz creation, Audience Party, and cloud saving or syncing require an internet connection.
+The browser app is the full QuizSpark product; a desktop download is not required. QuizSpark is also available in the [Microsoft Store](https://apps.microsoft.com/detail/9nc08x8nvw86). Some previously cached Classic quiz pages may work offline in the same browser, but offline access is not guaranteed. AI quiz creation, Audience Party, and cloud saving or syncing require an internet connection.
 
-> **Windows installer notice:** The Windows installers for v1.1.15 were removed after Microsoft Defender detected `Trojan:Win32/Wacatac.B!ml`. Microsoft is reviewing the submitted installer. Do not use any saved Windows installer copies while that review is pending. The detection has not been confirmed as a false positive, and the installer has not been cleared. The Microsoft Store submission is separate and is not yet approved.
+> **Windows installer notice:** The Windows installers for v1.1.15 were removed after Microsoft Defender detected `Trojan:Win32/Wacatac.B!ml`. Microsoft is reviewing the submitted installer. Do not use any saved Windows installer copies while that review is pending. The detection has not been confirmed as a false positive, and the installer has not been cleared. The Microsoft Store app is a separate package.
 >
 > The universal macOS `.dmg` remains available on the [v1.1.15 GitHub release](https://github.com/martindavy82/QuizSpark/releases/tag/v1.1.15). It is not signed with an Apple Developer certificate, so macOS may show a security warning.
 
