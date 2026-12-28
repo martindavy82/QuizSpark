@@ -1459,7 +1459,7 @@ export function QuizStage({
                     <span className="text-sm font-bold text-slate-300">
                       Speed bonus window; points use the time of each player's final answer:
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {PARTY_SPEED_WINDOW_PRESETS.map((sec) => (
                         <button
                           key={sec}
