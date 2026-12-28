@@ -56,10 +56,10 @@ export function parseAiQuizRequest(value: unknown): AiQuizRequest {
   if (
     typeof questionCount !== "number" ||
     !Number.isInteger(questionCount) ||
-    questionCount < 5 ||
+    questionCount < 1 ||
     questionCount > AI_QUIZ_MAX_QUESTIONS
   ) {
-    throw new Error(`Choose between 5 and ${AI_QUIZ_MAX_QUESTIONS} questions.`);
+    throw new Error(`Choose between 1 and ${AI_QUIZ_MAX_QUESTIONS} questions.`);
   }
 
   return { topic, audience, difficulty, questionCount };

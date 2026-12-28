@@ -37,7 +37,20 @@ describe("AI quiz validation", () => {
     });
   });
 
-  it("accepts up to 20 questions and rejects counts outside the limits", () => {
+  it("accepts whole-number question counts from 1 to 20", () => {
+    for (const questionCount of [1, 4, 6, 19, 20]) {
+      expect(
+        parseAiQuizRequest({
+          topic: "Space",
+          audience: "",
+          difficulty: "mixed",
+          questionCount,
+        }).questionCount,
+      ).toBe(questionCount);
+    }
+  });
+
+  it("rejects invalid topics and question counts", () => {
     expect(() =>
       parseAiQuizRequest({
         topic: "",
@@ -46,22 +59,16 @@ describe("AI quiz validation", () => {
         questionCount: 5,
       }),
     ).toThrow("topic");
-    expect(() =>
-      parseAiQuizRequest({
-        topic: "Space",
-        audience: "",
-        difficulty: "mixed",
-        questionCount: 21,
-      }),
-    ).toThrow("between 5 and 20");
-    expect(
-      parseAiQuizRequest({
-        topic: "Space",
-        audience: "",
-        difficulty: "mixed",
-        questionCount: 20,
-      }).questionCount,
-    ).toBe(20);
+    for (const questionCount of [0, 21, 1.5, "6", null]) {
+      expect(() =>
+        parseAiQuizRequest({
+          topic: "Space",
+          audience: "",
+          difficulty: "mixed",
+          questionCount,
+        }),
+      ).toThrow("between 1 and 20");
+    }
   });
 
   it("allows enough output tokens for 20 concise questions", () => {

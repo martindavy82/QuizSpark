@@ -117,7 +117,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const [aiTopic, setAiTopic] = useState("");
   const [aiAudience, setAiAudience] = useState("");
   const [aiDifficulty, setAiDifficulty] = useState<"easy" | "mixed" | "challenging">("mixed");
-  const [aiQuestionCount, setAiQuestionCount] = useState(5);
+  const [aiQuestionCount, setAiQuestionCount] = useState("5");
   const [aiError, setAiError] = useState<string | null>(null);
 
   const importRef = useRef<HTMLInputElement>(null);
@@ -359,7 +359,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           topic: aiTopic,
           audience: aiAudience,
           difficulty: aiDifficulty,
-          questionCount: aiQuestionCount,
+          questionCount: Number(aiQuestionCount),
         }),
       });
       const data = (await res.json()) as { quiz?: Quiz; error?: string };
@@ -946,16 +946,19 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 </label>
                 <label className="block text-sm font-bold text-slate-200">
                   Number of questions
-                  <select
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    step={1}
+                    required
                     className="editbox mt-2"
                     value={aiQuestionCount}
-                    onChange={(event) => setAiQuestionCount(Number(event.target.value))}
-                  >
-                    <option value={5}>5 questions</option>
-                    <option value={10}>10 questions</option>
-                    <option value={15}>15 questions</option>
-                    <option value={20}>20 questions</option>
-                  </select>
+                    onChange={(event) => setAiQuestionCount(event.target.value)}
+                  />
+                  <span className="mt-1 block text-xs text-slate-400">
+                    Choose 1 to 20. Quizzes need at least 2 questions to play.
+                  </span>
                 </label>
               </div>
 

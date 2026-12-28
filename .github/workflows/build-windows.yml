@@ -12,10 +12,13 @@ on:
       # Hosted web UI changes do not change the Tauri installer binaries.
       - "!app/components/quizspark-ui.tsx"
       - "!app/components/SettingsModal.tsx"
+      - "!app/lib/ai-quiz.ts"
+      - "!app/lib/ai-quiz.test.ts"
       - "!app/routes/download.tsx"
       - "!app/routes/home.tsx"
       - "!app/routes/audience-quiz.tsx"
       - "!app/routes/guides.$guide.tsx"
+      - "!app/routes/api.ai-quiz.test.ts"
       - "!app/routes.ts"
       - "!app/routes/privacy.tsx"
       - "!app/components/QuizStage.tsx"

@@ -33,7 +33,7 @@ vi.mock("../lib/quizzes.server", () => ({
 
 import { action } from "./api.ai-quiz";
 
-function createRequest() {
+function createRequest(questionCount = 5) {
   return new Request("https://quizspark.party/api/ai-quiz", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -41,7 +41,7 @@ function createRequest() {
       topic: "Christmas",
       audience: "Family",
       difficulty: "mixed",
-      questionCount: 5,
+      questionCount,
     }),
   });
 }
@@ -112,5 +112,30 @@ describe("AI quiz generation endpoint", () => {
         description: "A short Christmas quiz.",
       }),
     );
+  });
+
+  it.each([1, 6])("creates a draft with %i requested questions", async (questionCount) => {
+    mocks.aiRun.mockResolvedValue(
+      JSON.stringify({
+        title: "Space quiz",
+        description: "A short space quiz.",
+        questions: Array.from({ length: questionCount }, (_, index) => ({
+          category: "Space",
+          text: `Question ${index + 1}?`,
+          choices: ["Option A", "Option B", "Option C", "Option D"],
+          correctChoiceIndex: 1,
+          explanation: "This is the correct answer.",
+        })),
+      }),
+    );
+    mocks.createQuiz.mockResolvedValue({ id: "quiz-1" });
+
+    const response = await action(
+      { request: createRequest(questionCount) } as Parameters<typeof action>[0],
+    );
+
+    expect(response.status).toBe(201);
+    expect(mocks.createQuiz).toHaveBeenCalledOnce();
+    expect(mocks.createQuiz.mock.calls[0][2].questions).toHaveLength(questionCount);
   });
 });
