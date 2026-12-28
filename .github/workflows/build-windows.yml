@@ -13,6 +13,8 @@ on:
       - "!app/components/quizspark-ui.tsx"
       - "!app/routes/download.tsx"
       - "!app/routes/home.tsx"
+      - "!app/routes/audience-quiz.tsx"
+      - "!app/routes.ts"
       - "!app/routes/privacy.tsx"
       - "!app/components/QuizStage.tsx"
       # Use workflow_dispatch when intentionally testing a workflow-only change.

@@ -234,6 +234,41 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </div>
         </section>
 
+        <section className="mt-10" aria-labelledby="features-heading">
+          <h2 id="features-heading" className="text-center text-3xl font-black">
+            Make a quiz your way
+          </h2>
+          <div className="mt-5 grid gap-5 md:grid-cols-3">
+            <Card className="border-white/10 bg-slate-900/85 p-6">
+              <Sparkles className="h-8 w-8 text-cyan-300" aria-hidden="true" />
+              <h3 className="mt-4 text-xl font-black">Create with AI</h3>
+              <p className="mt-2 text-slate-300">
+                Give AI a topic to create an editable quiz draft. Check the questions and answers
+                before playing or sharing. A free account is required; availability and daily limits apply.
+              </p>
+            </Card>
+            <Card className="border-white/10 bg-slate-900/85 p-6">
+              <Users className="h-8 w-8 text-emerald-300" aria-hidden="true" />
+              <h3 className="mt-4 text-xl font-black">Play with your audience</h3>
+              <p className="mt-2 text-slate-300">
+                Host a live Audience Party and let players join and answer from their phones.
+                Players don’t need an account.
+              </p>
+              <Link to="/audience-quiz" className="mt-4 inline-block font-black text-cyan-300 hover:text-yellow-300">
+                How to host an audience quiz →
+              </Link>
+            </Card>
+            <Card className="border-white/10 bg-slate-900/85 p-6">
+              <Play className="h-8 w-8 text-amber-300" aria-hidden="true" />
+              <h3 className="mt-4 text-xl font-black">Host a team quiz show</h3>
+              <p className="mt-2 text-slate-300">
+                Bring two teams together for a Classic quiz show, presented from your screen
+                or controlled from a second device.
+              </p>
+            </Card>
+          </div>
+        </section>
+
         {loaderData.featuredPublic.length > 0 && (
           <section className="mt-10">
             <div className="flex flex-wrap items-end justify-between gap-4">
