@@ -54,7 +54,7 @@ export function SettingsProvider({
     initialSettings?.showWelcome ?? true,
   );
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"settings" | "about">("settings");
+  const [tab, setTab] = useState<"settings" | "guides" | "about">("settings");
   const [showAudioSettings, setShowAudioSettings] = useState(true);
 
   useEffect(() => {
@@ -164,10 +164,11 @@ export function SettingsProvider({
               </button>
             </div>
 
-            <div className="flex shrink-0 gap-2 border-b border-white/10 px-5 pt-4">
+            <div className="flex shrink-0 flex-wrap gap-2 border-b border-white/10 px-5 pt-4">
               <button
                 type="button"
                 onClick={() => setTab("settings")}
+                aria-pressed={tab === "settings"}
                 className={`cursor-pointer rounded-t-xl px-5 py-3 font-black transition ${
                   tab === "settings"
                     ? "bg-cyan-300 text-slate-950"
@@ -178,7 +179,20 @@ export function SettingsProvider({
               </button>
               <button
                 type="button"
+                onClick={() => setTab("guides")}
+                aria-pressed={tab === "guides"}
+                className={`cursor-pointer rounded-t-xl px-5 py-3 font-black transition ${
+                  tab === "guides"
+                    ? "bg-cyan-300 text-slate-950"
+                    : "text-slate-300 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                Guides
+              </button>
+              <button
+                type="button"
                 onClick={() => setTab("about")}
+                aria-pressed={tab === "about"}
                 className={`cursor-pointer rounded-t-xl px-5 py-3 font-black transition ${
                   tab === "about"
                     ? "bg-cyan-300 text-slate-950"
@@ -308,6 +322,33 @@ export function SettingsProvider({
                     </section>
                   )}
                 </div>
+              ) : tab === "guides" ? (
+                <section>
+                  <h3 className="text-xl font-black text-cyan-200">QuizSpark guides</h3>
+                  <p className="mt-1 text-sm text-slate-400">
+                    Guides open in a new tab so you can return to your quiz.
+                  </p>
+                  <div className="mt-5 grid gap-3">
+                    {[
+                      { to: "/audience-quiz", title: "Host an Audience Party", description: "Let players join and answer on their phones." },
+                      { to: "/guides/ai-quiz", title: "Create a quiz with AI", description: "Make and check an editable quiz draft." },
+                      { to: "/guides/classic-quiz", title: "Host a Classic team quiz", description: "Set up a quiz show for two teams." },
+                      { to: "/guides/remote-control", title: "Use a second-device remote", description: "Control a live quiz from your phone or tablet." },
+                      { to: "/download", title: "Use QuizSpark offline", description: "Learn what may be available without internet." },
+                    ].map((guide) => (
+                      <Link
+                        key={guide.to}
+                        to={guide.to}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-xl border border-white/10 bg-slate-950/45 p-4 transition hover:border-cyan-300/50 hover:bg-cyan-300/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                      >
+                        <span className="block font-black text-white">{guide.title} ↗</span>
+                        <span className="mt-1 block text-sm text-slate-400">{guide.description}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </section>
               ) : (
                 <div className="grid min-h-80 place-items-center text-center">
                   <div>

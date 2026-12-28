@@ -10,6 +10,15 @@
     <loc>https://quizspark.party/audience-quiz</loc>
   </url>
   <url>
+    <loc>https://quizspark.party/guides/ai-quiz</loc>
+  </url>
+  <url>
+    <loc>https://quizspark.party/guides/classic-quiz</loc>
+  </url>
+  <url>
+    <loc>https://quizspark.party/guides/remote-control</loc>
+  </url>
+  <url>
     <loc>https://quizspark.party/download</loc>
   </url>
 </urlset>
