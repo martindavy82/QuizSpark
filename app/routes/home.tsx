@@ -62,11 +62,11 @@ const WELCOME_SEEN_KEY = "quizspark-welcome-seen-session";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "QuizSpark — Team Quiz Show App" },
+    { title: "QuizSpark | Free AI Quiz Maker & Live Quiz Games" },
     {
       name: "description",
       content:
-        "Create and host interactive quiz shows with classic two-team play or Audience Party mode. Players can join from their phones, and hosts can present from the stage or a second device.",
+        "Create quizzes with AI, host team quiz shows or let audiences join from their phones. Free quiz games for schools, churches, parties and events.",
     },
   ];
 }

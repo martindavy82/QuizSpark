@@ -12,6 +12,7 @@ on:
       # Hosted web UI changes do not change the Tauri installer binaries.
       - "!app/components/quizspark-ui.tsx"
       - "!app/routes/download.tsx"
+      - "!app/routes/home.tsx"
       - "!app/routes/privacy.tsx"
       - "!app/components/QuizStage.tsx"
       # Use workflow_dispatch when intentionally testing a workflow-only change.
