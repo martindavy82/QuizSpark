@@ -948,7 +948,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                   Number of questions
                   <input
                     type="number"
-                    min={1}
+                    min={2}
                     max={20}
                     step={1}
                     required
@@ -957,7 +957,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                     onChange={(event) => setAiQuestionCount(event.target.value)}
                   />
                   <span className="mt-1 block text-xs text-slate-400">
-                    Choose 1 to 20. Quizzes need at least 2 questions to play.
+                    Choose 2 to 20. Quizzes need at least 2 questions to play.
                   </span>
                 </label>
               </div>

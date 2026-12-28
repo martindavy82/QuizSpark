@@ -22,6 +22,7 @@ export default [
   // Core app pages
   index("routes/home.tsx"),
   route("audience-quiz", "routes/audience-quiz.tsx"),
+  route("guides", "routes/guides.tsx"),
   route("guides/:guide", "routes/guides.$guide.tsx"),
   route("download", "routes/download.tsx"),
   route("explore", "routes/explore.tsx"),

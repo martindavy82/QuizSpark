@@ -114,7 +114,7 @@ describe("AI quiz generation endpoint", () => {
     );
   });
 
-  it.each([1, 6])("creates a draft with %i requested questions", async (questionCount) => {
+  it.each([2, 6])("creates a draft with %i requested questions", async (questionCount) => {
     mocks.aiRun.mockResolvedValue(
       JSON.stringify({
         title: "Space quiz",
@@ -137,5 +137,15 @@ describe("AI quiz generation endpoint", () => {
     expect(response.status).toBe(201);
     expect(mocks.createQuiz).toHaveBeenCalledOnce();
     expect(mocks.createQuiz.mock.calls[0][2].questions).toHaveLength(questionCount);
+  });
+
+  it("rejects one question without calling AI", async () => {
+    const response = await action(
+      { request: createRequest(1) } as Parameters<typeof action>[0],
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "Choose between 2 and 20 questions." });
+    expect(mocks.aiRun).not.toHaveBeenCalled();
   });
 });

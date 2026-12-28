@@ -37,8 +37,8 @@ describe("AI quiz validation", () => {
     });
   });
 
-  it("accepts whole-number question counts from 1 to 20", () => {
-    for (const questionCount of [1, 4, 6, 19, 20]) {
+  it("accepts whole-number question counts from 2 to 20", () => {
+    for (const questionCount of [2, 4, 6, 19, 20]) {
       expect(
         parseAiQuizRequest({
           topic: "Space",
@@ -59,7 +59,7 @@ describe("AI quiz validation", () => {
         questionCount: 5,
       }),
     ).toThrow("topic");
-    for (const questionCount of [0, 21, 1.5, "6", null]) {
+    for (const questionCount of [0, 1, 21, 2.5, "6", null]) {
       expect(() =>
         parseAiQuizRequest({
           topic: "Space",
@@ -67,7 +67,7 @@ describe("AI quiz validation", () => {
           difficulty: "mixed",
           questionCount,
         }),
-      ).toThrow("between 1 and 20");
+      ).toThrow("between 2 and 20");
     }
   });
 

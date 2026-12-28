@@ -11,6 +11,7 @@ import {
 } from "react";
 import { Link, useLocation } from "react-router";
 import {
+  BookOpen,
   Expand,
   Globe,
   Library,
@@ -20,7 +21,6 @@ import {
   Shield,
   User,
   Users,
-  WifiOff,
 } from "lucide-react";
 
 import type { AppUser } from "../lib/guards.server";
@@ -441,9 +441,17 @@ export function TopBar({
           <Library className="h-4 w-4" />
           {user ? "My library" : "Home"}
         </Link>
-        <Link to="/download" className={linkCls(pathname === "/download")}>
-          <WifiOff className="h-4 w-4" />
-          Offline guide
+        <Link
+          to="/guides"
+          className={linkCls(
+            pathname === "/guides" ||
+            pathname.startsWith("/guides/") ||
+            pathname === "/audience-quiz" ||
+            pathname === "/download",
+          )}
+        >
+          <BookOpen className="h-4 w-4" />
+          Guides
         </Link>
         <Tooltip
           tooltip="Browse quizzes shared by others. Preview the questions, copy a quiz to your library, or play it."

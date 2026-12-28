@@ -17,6 +17,7 @@ on:
       - "!app/routes/download.tsx"
       - "!app/routes/home.tsx"
       - "!app/routes/audience-quiz.tsx"
+      - "!app/routes/guides.tsx"
       - "!app/routes/guides.$guide.tsx"
       - "!app/routes/api.ai-quiz.test.ts"
       - "!app/routes.ts"

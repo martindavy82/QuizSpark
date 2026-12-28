@@ -16,7 +16,7 @@ const guides = {
     steps: [
       "Sign in to your free QuizSpark account and open My Library.",
       "Select Create with AI. Enter a topic and, if you like, describe your audience.",
-      "Choose the difficulty and number of questions (1 to 20), then select Create private draft.",
+      "Choose the difficulty and number of questions (2 to 20), then select Create private draft.",
       "Review and edit the questions and answers before playing or sharing your quiz.",
     ],
     note: "AI can make mistakes, so check the answers carefully. A quiz needs at least 2 questions to play. AI creation needs internet, may be unavailable, and has daily limits shared across all users.",
