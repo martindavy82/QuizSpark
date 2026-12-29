@@ -380,7 +380,7 @@ export function PartyStageView({
   );
 
   return (
-    <main className="flex min-h-screen flex-col bg-[#07111f] text-white">
+    <main className="party-stage flex min-h-screen flex-col bg-[#07111f] text-white">
       {/* Top Presenter Bar */}
       <header className="border-b border-white/10 bg-[#07111f]/95 px-4 py-3 backdrop-blur sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 xl:max-w-[160rem]">

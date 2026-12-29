@@ -23,6 +23,8 @@ on:
       - "!app/routes.ts"
       - "!app/routes/privacy.tsx"
       - "!app/components/QuizStage.tsx"
+      - "!app/components/PartyStageView.tsx"
+      - "!app/app.css"
       # Use workflow_dispatch when intentionally testing a workflow-only change.
       - "!.github/workflows/build-windows.yml"
   workflow_dispatch:
