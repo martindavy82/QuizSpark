@@ -94,7 +94,7 @@ export default function Register({ loaderData, actionData }: Route.ComponentProp
           </p>
           <p className="text-sm leading-relaxed text-slate-300">
             Click the link in that email to confirm your address — you'll be signed straight into
-            your QuizSpark library with a sample quiz ready to play.
+            your QuizSpark library.
           </p>
           <p className="text-xs text-slate-400">
             Didn't get it? Check your spam folder, or try signing in to send a fresh link.

@@ -33,6 +33,8 @@ on:
       - "!app/routes/join.$code.tsx"
       - "!app/routes/sessions.$id.remote.tsx"
       - "!app/routes/share.$slug.tsx"
+      - "!app/lib/auth.server.ts"
+      - "!app/routes/register.tsx"
       # Use workflow_dispatch when intentionally testing a workflow-only change.
       - "!.github/workflows/build-windows.yml"
   workflow_dispatch:

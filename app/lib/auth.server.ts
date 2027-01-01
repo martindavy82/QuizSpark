@@ -5,7 +5,6 @@ import { and, eq } from "drizzle-orm";
 
 import { getDb, schema } from "./db.server";
 import { sendEmail } from "./email.server";
-import { seedSampleQuizForUser } from "./quizzes.server";
 
 export type AuthEnv = Record<string, string | undefined> & { DB: D1Database };
 
@@ -96,19 +95,6 @@ function createAuthInstance(env: AuthEnv) {
       },
     },
     databaseHooks: {
-      user: {
-        create: {
-          after: async (u: { id: string }) => {
-            // Give every new user the classic starter "Assembly Quiz" so they can
-            // try QuizSpark immediately. Never fail sign-up if seeding errors.
-            try {
-              await seedSampleQuizForUser(env.DB, u.id);
-            } catch {
-              /* non-fatal */
-            }
-          },
-        },
-      },
       session: {
         create: {
           after: async (createdSession: { userId: string }) => {
