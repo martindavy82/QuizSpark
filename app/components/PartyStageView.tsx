@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 
 import type { PartyConfig, PartyRoomState } from "../lib/party";
-import type { Quiz } from "../lib/quiz";
+import { visibleChoices, type Quiz } from "../lib/quiz";
 import type {
   ClientToRoomMessage,
   PartyCommand,
@@ -685,7 +685,7 @@ export function PartyStageView({
 
               {/* 4 Choices (matching QuizSpark's large presenter typography) */}
               <div className="party-choices mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-                {q.choices.map((choice, idx) => {
+                {visibleChoices(q.choices).map((choice, idx) => {
                   const isCorrect = phase === "revealed" && q.correctChoiceIndex === idx;
                   const count = voteCounts[idx] ?? 0;
                   const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;

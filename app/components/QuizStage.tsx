@@ -58,6 +58,8 @@ import {
   type TeamState,
   type TeamsMap,
   type TilePhase,
+  isTrueFalse,
+  visibleChoices,
   type WrongMode,
 } from "../lib/quiz";
 import type {
@@ -826,7 +828,8 @@ export function QuizStage({
       phase !== "answering" ||
       wrongFlash !== null ||
       wrongChoices.includes(index) ||
-      selectedAnswer === index
+      selectedAnswer === index ||
+      (question && index >= visibleChoices(question.choices).length)
     ) {
       return;
     }
@@ -1958,11 +1961,11 @@ export function QuizStage({
             </h1>
             {phase === "answering" && (
               <p className="mb-3 text-center text-sm font-bold text-cyan-200 lg:mb-5 lg:text-base">
-                Choose an answer: click it or press A-D.
+                Choose an answer: click it or press {isTrueFalse(question.choices) ? "A or B" : "A-D"}.
               </p>
             )}
             <div className="quiz-stage-choices grid grid-cols-2 gap-2 lg:gap-4">
-              {question.choices.map((choice, i) => {
+              {visibleChoices(question.choices).map((choice, i) => {
                 const wrong = wrongChoices.includes(i);
                 const flash = wrongFlash === i;
                 const correct = i === question.correctChoiceIndex;

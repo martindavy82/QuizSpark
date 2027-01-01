@@ -28,7 +28,7 @@ import type { AuthEnv } from "../lib/auth.server";
 import { requireUser } from "../lib/guards.server";
 import { getQuizById } from "../lib/quizzes.server";
 import { getSessionByIdForUser } from "../lib/sessions.server";
-import { normalizeRestoredSnapshot } from "../lib/quiz";
+import { normalizeRestoredSnapshot, visibleChoices } from "../lib/quiz";
 import { normalizePartyConfig, type PartyRoomState } from "../lib/party";
 import type {
   ClientToRoomMessage,
@@ -380,7 +380,7 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
 
                 {q && (
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    {q.choices.map((choice, idx) => {
+                    {visibleChoices(q.choices).map((choice, idx) => {
                       const isCorrect =
                         (ps.phase === "revealed" || showHostSpoiler) &&
                         q.correctChoiceIndex === idx;
@@ -841,7 +841,7 @@ export default function SessionRemote({ loaderData }: Route.ComponentProps) {
               {snap.phase === "answering" && q && (
                 <div className="space-y-3 md:space-y-4">
                   <div className="grid grid-cols-2 gap-2 md:gap-3">
-                    {q.choices.map((choice, i) => {
+                    {visibleChoices(q.choices).map((choice, i) => {
                       const eliminated = snap.wrongChoices.includes(i);
                       const selected = snap.selectedAnswer === i;
                       const isCorrect = showHostSpoiler && q.correctChoiceIndex === i;

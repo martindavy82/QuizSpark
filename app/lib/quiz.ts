@@ -284,13 +284,25 @@ export function parseChoicesJson(raw: string | null | undefined): [string, strin
   return ["", "", "", ""];
 }
 
+// True or False questions use the usual four answer slots with C and D left empty.
+export const TRUE_FALSE_CHOICES = ["True", "False", "", ""] as const;
+
+export function isTrueFalse(choices: readonly string[]): boolean {
+  return TRUE_FALSE_CHOICES.every((choice, i) => choices[i] === choice);
+}
+
+export function visibleChoices(choices: readonly string[]): string[] {
+  return choices.slice(0, isTrueFalse(choices) ? 2 : 4);
+}
+
 export function questionProblems(q: Pick<QuizQuestion, "text" | "choices" | "correctChoiceIndex">): string[] {
   const issues: string[] = [];
+  const answers = visibleChoices(q.choices);
   if (!q.text.trim()) issues.push("Add the question wording");
-  q.choices.forEach((choice, i) => {
+  answers.forEach((choice, i) => {
     if (!choice.trim()) issues.push(`Fill in answer ${String.fromCharCode(65 + i)}`);
   });
-  const normalized = q.choices.map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const normalized = answers.map((x) => x.trim().toLowerCase()).filter(Boolean);
   if (new Set(normalized).size !== normalized.length) {
     issues.push("Make each answer different");
   }
@@ -298,7 +310,7 @@ export function questionProblems(q: Pick<QuizQuestion, "text" | "choices" | "cor
     q.correctChoiceIndex === null ||
     !Number.isInteger(q.correctChoiceIndex) ||
     q.correctChoiceIndex < 0 ||
-    q.correctChoiceIndex > 3
+    q.correctChoiceIndex >= answers.length
   ) {
     issues.push("Choose the correct answer");
   }
@@ -645,12 +657,14 @@ export function parseQuestionBankBackup(data: unknown): Omit<BankQuestion, "id">
     if (
       !Array.isArray(item.choices) ||
       item.choices.length !== 4 ||
-      item.choices.some((c) => typeof c !== "string" || !c.trim())
+      item.choices.some((c) => typeof c !== "string") ||
+      visibleChoices(item.choices as string[]).some((c) => !c.trim())
     ) {
       throw new Error(`Banked question ${index + 1} must contain four completed answers.`);
     }
+    const answerCount = visibleChoices(item.choices as string[]).length;
     const idx = item.correctChoiceIndex;
-    if (typeof idx !== "number" || !Number.isInteger(idx) || idx < 0 || idx > 3) {
+    if (typeof idx !== "number" || !Number.isInteger(idx) || idx < 0 || idx >= answerCount) {
       throw new Error(`Banked question ${index + 1} has an invalid correct answer.`);
     }
     const trimmedChoices = item.choices.map((c) => (c as string).trim()) as [
@@ -659,7 +673,7 @@ export function parseQuestionBankBackup(data: unknown): Omit<BankQuestion, "id">
       string,
       string,
     ];
-    if (new Set(trimmedChoices.map((c) => c.toLowerCase())).size !== 4) {
+    if (new Set(visibleChoices(trimmedChoices).map((c) => c.toLowerCase())).size !== answerCount) {
       throw new Error(`Banked question ${index + 1} contains duplicate answers.`);
     }
     const wording = normalizeBankText(item.text);

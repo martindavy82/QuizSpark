@@ -25,6 +25,14 @@ on:
       - "!app/components/QuizStage.tsx"
       - "!app/components/PartyStageView.tsx"
       - "!app/app.css"
+      - "!app/lib/quiz.ts"
+      - "!app/lib/quiz.test.ts"
+      - "!app/components/TrueFalseToggle.tsx"
+      - "!app/components/QuestionBankModal.tsx"
+      - "!app/routes/quizzes.$id.edit.tsx"
+      - "!app/routes/join.$code.tsx"
+      - "!app/routes/sessions.$id.remote.tsx"
+      - "!app/routes/share.$slug.tsx"
       # Use workflow_dispatch when intentionally testing a workflow-only change.
       - "!.github/workflows/build-windows.yml"
   workflow_dispatch:

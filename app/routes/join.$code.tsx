@@ -24,6 +24,7 @@ import {
   sanitizePlayerName,
   type PartyRoomState,
 } from "../lib/party";
+import { visibleChoices } from "../lib/quiz";
 import type { ClientToRoomMessage, RoomToClientMessage } from "../lib/realtime";
 import { getActivePartySessionByJoinCode } from "../lib/sessions.server";
 import { Button, H, TooltipButton } from "../components/quizspark-ui";
@@ -641,7 +642,7 @@ export default function JoinPartyRoom({ loaderData }: Route.ComponentProps) {
             )}
 
             <div className="grid grid-cols-1 gap-3">
-              {q.choices.map((choice, idx) => {
+              {visibleChoices(q.choices).map((choice, idx) => {
                 const st = CHOICE_STYLES[idx];
                 const isPicked = effectiveVote === idx;
                 return (

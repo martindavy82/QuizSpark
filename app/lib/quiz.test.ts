@@ -95,6 +95,33 @@ describe("question validation", () => {
   });
 });
 
+describe("true or false questions", () => {
+  const trueFalse = {
+    id: "tf",
+    category: "",
+    text: "The Sun is a star.",
+    choices: ["True", "False", "", ""] as [string, string, string, string],
+    correctChoiceIndex: 0,
+    explanation: "",
+  };
+
+  it("needs only True or False marked as correct", () => {
+    expect(questionProblems(trueFalse)).toEqual([]);
+    expect(questionProblems({ ...trueFalse, correctChoiceIndex: 2 })).toEqual([
+      "Choose the correct answer",
+    ]);
+  });
+
+  it("can be restored from a question bank backup", () => {
+    const backup = buildQuestionBankBackupExport([
+      { ...trueFalse, savedAt: "2026-12-16T12:00:00.000Z" },
+    ]);
+    const [restored] = parseQuestionBankBackup(backup.payload);
+    expect(restored.choices).toEqual(trueFalse.choices);
+    expect(restored.correctChoiceIndex).toBe(0);
+  });
+});
+
 describe("question bank helpers", () => {
   it("normalizes whitespace and case for duplicate detection", () => {
     expect(normalizeBankText("  What is   12 × 8? ")).toBe("what is 12 × 8?");

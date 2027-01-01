@@ -13,9 +13,12 @@ import {
 
 import {
   buildQuestionBankBackupExport,
+  isTrueFalse,
   questionProblems,
+  visibleChoices,
   type BankQuestion,
 } from "../lib/quiz";
+import { TrueFalseToggle } from "./TrueFalseToggle";
 import { downloadJsonFile } from "../lib/sound.client";
 import { Action, Button, SettingsCogButton } from "./quizspark-ui";
 import { useQuizSettings } from "./SettingsModal";
@@ -37,7 +40,10 @@ export function QuestionBankModal({
   const [bankSearch, setBankSearch] = useState("");
   const [bankCategory, setBankCategory] = useState("all");
   const [bankSort, setBankSort] = useState("newest");
-  const [bankEditItem, setBankEditItem] = useState<BankQuestion | null>(null);
+  // Ticking True or False clears the correct answer until one is chosen again.
+  const [bankEditItem, setBankEditItem] = useState<
+    (Omit<BankQuestion, "correctChoiceIndex"> & { correctChoiceIndex: number | null }) | null
+  >(null);
   const [bankDeleteTarget, setBankDeleteTarget] = useState<BankQuestion | null>(null);
   const [lastDeleted, setLastDeleted] = useState<BankQuestion | null>(null);
   const [busy, setBusy] = useState(false);
@@ -358,7 +364,7 @@ export function QuestionBankModal({
                     </div>
                   </div>
                   <div className="mt-4 grid grid-cols-2 gap-2">
-                    {item.choices.map((choice, i) => (
+                    {visibleChoices(item.choices).map((choice, i) => (
                       <p
                         key={i}
                         className={`rounded-xl border p-2 text-sm ${
@@ -430,11 +436,21 @@ export function QuestionBankModal({
                 }
               />
             </label>
-            <p className="mt-2 text-sm text-slate-400">
-              Enter four possible answers below, then click the letter of the correct answer.
-            </p>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-slate-400">
+                {isTrueFalse(bankEditItem.choices)
+                  ? "Click A or B to mark whether True or False is correct."
+                  : "Enter four possible answers below, then click the letter of the correct answer."}
+              </p>
+              <TrueFalseToggle
+                question={bankEditItem}
+                onChange={(patch) =>
+                  setBankEditItem((item) => (item ? { ...item, ...patch } : null))
+                }
+              />
+            </div>
             <div className="mt-4 grid grid-cols-2 gap-3">
-              {bankEditItem.choices.map((choice, i) => (
+              {visibleChoices(bankEditItem.choices).map((choice, i) => (
                 <div
                   key={i}
                   className={`flex items-center rounded-xl border p-3 ${
@@ -461,6 +477,7 @@ export function QuestionBankModal({
                   <input
                     className="min-w-0 flex-1 bg-transparent outline-none"
                     value={choice}
+                    readOnly={isTrueFalse(bankEditItem.choices)}
                     onChange={(e) => updateBankEditChoice(i, e.target.value)}
                   />
                 </div>

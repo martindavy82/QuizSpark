@@ -882,6 +882,8 @@ export class QuizRoom extends DurableObject<Env> {
     const att = this.getAttachment(ws);
     if (!runtime || !att.playerId || !runtime.players[att.playerId]) return;
     if (runtime.phase !== "voting" || runtime.paused) return;
+    // True or False questions leave C and D empty, so they cannot be voted for.
+    if (!runtime.questions[runtime.questionIndex]?.choices[choiceIndex]) return;
 
     const timerSeconds = runtime.config.questionTimerSeconds;
     if (

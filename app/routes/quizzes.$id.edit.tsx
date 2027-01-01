@@ -23,13 +23,16 @@ import { getActiveSessionForQuiz } from "../lib/sessions.server";
 import {
   blankQuestion,
   isLikelyDuplicate,
+  isTrueFalse,
   questionProblems,
   quizPlayabilityProblems,
   uid,
+  visibleChoices,
   type BankQuestion,
   type Quiz,
   type QuizQuestion,
 } from "../lib/quiz";
+import { TrueFalseToggle } from "../components/TrueFalseToggle";
 import {
   Action,
   Button,
@@ -520,12 +523,20 @@ export default function EditQuiz({ loaderData }: Route.ComponentProps) {
                 onChange={(e) => updateQuestion(editIndex, { text: e.target.value })}
               />
 
-              <p className="text-sm text-slate-400">
-                Enter four possible answers below, then click the letter of the correct answer.
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-slate-400">
+                  {isTrueFalse(edited.choices)
+                    ? "Click A or B to mark whether True or False is correct."
+                    : "Enter four possible answers below, then click the letter of the correct answer."}
+                </p>
+                <TrueFalseToggle
+                  question={edited}
+                  onChange={(patch) => updateQuestion(editIndex, patch)}
+                />
+              </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {edited.choices.map((choice, i) => (
+                {visibleChoices(edited.choices).map((choice, i) => (
                   <div
                     key={i}
                     className={`flex items-center rounded-xl border p-3 ${
@@ -550,6 +561,7 @@ export default function EditQuiz({ loaderData }: Route.ComponentProps) {
                       className="min-w-0 flex-1 bg-transparent outline-none"
                       placeholder={`Answer ${String.fromCharCode(65 + i)}`}
                       value={choice}
+                      readOnly={isTrueFalse(edited.choices)}
                       onChange={(e) => updateChoice(i, e.target.value)}
                     />
                   </div>

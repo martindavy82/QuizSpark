@@ -9,7 +9,7 @@ import { getAppUser } from "../lib/guards.server";
 import { getSharedQuizBySlug } from "../lib/quizzes.server";
 import { isUserBlocked } from "../lib/safety.server";
 import { getActiveSessionForQuiz } from "../lib/sessions.server";
-import { buildSingleQuizExport, formatEditedAt, isQuizPlayable, type Quiz } from "../lib/quiz";
+import { buildSingleQuizExport, formatEditedAt, isQuizPlayable, visibleChoices, type Quiz } from "../lib/quiz";
 import { downloadJsonFile } from "../lib/sound.client";
 import {
   Action,
@@ -213,7 +213,7 @@ export default function SharedQuizDetail({ loaderData }: Route.ComponentProps) {
                 <p className="mt-2 text-lg font-bold text-white">{question.text}</p>
 
                 <ol className="mt-4 grid gap-2 sm:grid-cols-2">
-                  {question.choices.map((choice, choiceIndex) => (
+                  {visibleChoices(question.choices).map((choice, choiceIndex) => (
                     <li
                       key={`${question.id}-choice-${choiceIndex}`}
                       className="flex gap-2 rounded-xl border border-white/10 bg-slate-950/50 p-3 text-slate-200"
