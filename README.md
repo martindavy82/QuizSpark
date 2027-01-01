@@ -93,7 +93,7 @@ QuizSpark/
     │   ├── realtime.test.ts    # Vitest unit tests for realtime protocol
     │   ├── sound.client.ts     # Browser-only audio player, local settings & JSON download helper
     │   ├── db.server.ts        # Drizzle client factory for Cloudflare D1
-    │   ├── auth.server.ts      # Better Auth config (email/password, Google OAuth, sample quiz seeding)
+    │   ├── auth.server.ts      # Better Auth config (email/password, Google OAuth)
     │   ├── auth.client.ts      # Browser Better Auth client
     │   ├── guards.server.ts    # Route/API auth guards (getAppUser, requireUser, requireApiUser, requireAdmin)
     │   ├── quizzes.server.ts   # D1 CRUD for quizzes, questions, sharing, cloning & user settings
